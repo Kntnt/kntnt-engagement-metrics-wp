@@ -1,0 +1,27 @@
+includes:
+    # Teaches PHPStan about WordPress core – agents.d/coding-standard/wordpress.md.
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+
+    level: max
+
+    # The production PHP: the namespace classes plus the root files.
+    paths:
+        - classes
+        - kntnt-engagement-metrics-wp.php
+        - autoloader.php
+        - uninstall.php
+
+    # Keep in step with the `Requires PHP` header – this is what enforces the
+    # floor. PHPStan reports any syntax newer than it, and the diagnostic is
+    # non-ignorable, so no baseline can bury it. phpcs cannot do this job: its
+    # `testVersion` belongs to PHPCompatibility, whose last stable (9.3.5, 2019)
+    # knows nothing after PHP 7.4 and passes 8.x code in silence.
+    phpVersion: 80300
+
+    # A filter's value is typed from its hook's docblock (phpstan-wordpress),
+    # but a callback added by any other plugin can return anything. Left on,
+    # PHPStan calls the checks on what a filter returns redundant, and they
+    # are the only defence at that boundary.
+    treatPhpDocTypesAsCertain: false

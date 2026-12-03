@@ -1,0 +1,35 @@
+# Composer dependencies – dev tooling only; the plugin ships no runtime
+# dependency and no vendor/.
+/vendor/
+
+# Playwright and its reports – dev tooling only.
+/node_modules/
+/test/e2e/results/
+/test/e2e/report/
+
+# The installable zip, made by bin/build-zip.
+/build/
+
+# PHPUnit's cache.
+/.phpunit.cache/
+
+# Local environment overrides
+.env
+.env.local
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# macOS
+.DS_Store
+
+# Editor / IDE settings
+.idea/
+.vscode/
+
+# Editor backups
+*.swp
+*~
+
+# PHPStan local override; phpstan.neon.dist is the committed config.
+/phpstan.neon
