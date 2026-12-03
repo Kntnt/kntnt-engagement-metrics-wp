@@ -45,7 +45,8 @@ final class Library {
 	 *
 	 * @since 0.1.0
 	 *
-	 * @return string The version and the commit's short hash, as `2.0.0-24c54e7`.
+	 * @return string The version and the commit's short hash, such as
+	 *                `2.0.0-24c54e7`.
 	 */
 	public static function version(): string {
 

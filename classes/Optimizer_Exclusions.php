@@ -41,8 +41,9 @@ final class Optimizer_Exclusions {
 	 *   documented attributes.
 	 * - WP Rocket 3.24.3: `nowprocket` excludes a tag from Delay JavaScript
 	 *   Execution (docs.wp-rocket.me/article/1349; first entry of
-	 *   `delay_js_exclusions` in `dynamic-lists.json`), and `data-no-minify="1"`
-	 *   from minifying and combining (docs.wp-rocket.me/article/1351;
+	 *   `delay_js_exclusions` in `dynamic-lists.json`), and
+	 *   `data-no-minify="1"` from minifying and combining
+	 *   (docs.wp-rocket.me/article/1351;
 	 *   `exclude_js_template` in `dynamic-lists.json`, matched in
 	 *   `AbstractJSOptimization::is_minify_excluded_file()`).
 	 *
@@ -67,9 +68,9 @@ final class Optimizer_Exclusions {
 	 *   `rocket_exclude_defer_js` for Load JavaScript Deferred
 	 *   (`DeferJS::get_excluded()`) and `rocket_delay_js_exclusions` for Delay
 	 *   JavaScript Execution (`DelayJS\HTML::delay_js()`).
-	 * - Perfmatters, which documents no attribute: `perfmatters_minify_js_exclusions`,
-	 *   `perfmatters_defer_js_exclusions` and `perfmatters_delay_js_exclusions`
-	 *   (perfmatters.io/docs/filters/).
+	 * - Perfmatters, which documents no attribute:
+	 *   `perfmatters_minify_js_exclusions`, `perfmatters_defer_js_exclusions`
+	 *   and `perfmatters_delay_js_exclusions` (perfmatters.io/docs/filters/).
 	 *
 	 * @since 0.1.0
 	 */

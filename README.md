@@ -34,7 +34,7 @@ Nothing is sent before 10 seconds of reading time, so a visitor who did not read
 
 Each milestone is sent once per page view. Summed, the `read time` values give the page view's reading time. The [library's README](https://github.com/Kntnt/kntnt-engagement-metrics#names-in-matomo-and-ga4) describes the events and how to read them.
 
-The add-on uses the Matomo on the page, from Matomo's classic tracking code or from a Matomo Tag Manager container whose Matomo configuration registers a default tracker. It sends only after Matomo has loaded and applied its settings, it never loads Matomo, and it never calls a consent function. Consent stays with Matomo and the site's consent tool: if the visitor's consent keeps Matomo from loading, the events wait and are dropped when the visitor leaves. The core sends nothing anywhere, sets no cookie and stores nothing in the browser.
+The add-on uses the Matomo on the page, from Matomo's classic tracking code or from a Matomo Tag Manager container whose Matomo configuration registers a default tracker. It sends only after Matomo has loaded and applied its settings, it never loads Matomo, and it never calls a consent function. Consent stays with Matomo and the site's consent tool: if the visitor's consent keeps Matomo from loading, the events wait and are dropped when the visitor leaves. The core sends nothing anywhere, sets no cookie and stores nothing in the browser, so a consent tool such as Real Cookie Banner needs no rule for the two files; its rule for Matomo decides what reaches Matomo.
 
 ## Requirements
 
@@ -103,6 +103,8 @@ The core reads its settings from its own script tag while it runs, through `docu
 | Perfmatters | Adds both file names to the filters `perfmatters_minify_js_exclusions`, `perfmatters_defer_js_exclusions` and `perfmatters_delay_js_exclusions`. It documents no attribute. | [Perfmatters' filters](https://perfmatters.io/docs/filters/). Not installed in a test: it is premium. |
 
 Another plugin that optimises scripts, such as Autoptimize, or a service such as Cloudflare's Rocket Loader, needs the two files, `kntnt-engagement-metrics.min.js` and `kntnt-engagement-metrics-matomo.min.js`, excluded by hand.
+
+LiteSpeed Cache's *Remove Query Strings* also removes the `?ver=` the tags carry for cache busting, so after an update of the plugin, browsers may run the old library until their cached copy expires.
 
 ## The bundled library
 

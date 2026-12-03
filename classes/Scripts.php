@@ -151,15 +151,15 @@ final class Scripts {
 	 * logged in.
 	 *
 	 * Logged-in users are left out so that editors reading their own texts
-	 * are not counted as readers. The admin and feeds are ruled out here, not
-	 * left to where the decision is used, so that it holds wherever a
-	 * developer asks for it.
+	 * are not counted as readers. Feeds and the admin are ruled out by name,
+	 * so that the decision the filter receives means what it says wherever it
+	 * is made: a single post's comment feed is a singular view too.
 	 *
 	 * @since 0.1.0
 	 *
 	 * @return bool True to measure.
 	 */
-	public function should_measure(): bool {
+	private function should_measure(): bool {
 
 		// With no post type selected nothing is measured; is_singular() with
 		// an empty list would instead pass every singular view.

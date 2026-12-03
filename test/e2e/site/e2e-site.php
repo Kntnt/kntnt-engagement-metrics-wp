@@ -82,8 +82,8 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		static function (): void {
 
 			// Fifteen paragraphs under a few headings, so the article is longer
-			// than the window and its first screen holds well over ten seconds of
-			// reading at 1100 letters per minute.
+			// than the window and its first screen holds well over ten seconds
+			// of reading at 1100 letters per minute.
 			$paragraph = 'Reading is not the same as visiting. A visitor who opens an article and leaves it in a tab behind other work has not read it, and a visitor who flicks to the bottom in three seconds has not read it either. What matters is how much of the text could have been read, in the time the visitor actually gave it, at a pace a person can keep up.';
 			$blocks = [];
 			for ( $i = 1; $i <= 15; ++$i ) {

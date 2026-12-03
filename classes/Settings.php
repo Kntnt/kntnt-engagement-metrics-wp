@@ -107,7 +107,12 @@ final class Settings {
 	 * @since 0.1.0
 	 *
 	 * @param mixed $input The form's value for the option.
-	 * @return array{root: string, exclude: string, reading_speed: int|null, post_types: list<string>} The settings to save.
+	 * @return array{
+	 *     root: string,
+	 *     exclude: string,
+	 *     reading_speed: int|null,
+	 *     post_types: list<string>,
+	 * } The settings to save.
 	 */
 	public function sanitize( mixed $input ): array {
 
@@ -131,7 +136,12 @@ final class Settings {
 	 *
 	 * @since 0.1.0
 	 *
-	 * @return array{root: string, exclude: string, reading_speed: int|null, post_types: list<string>} The settings.
+	 * @return array{
+	 *     root: string,
+	 *     exclude: string,
+	 *     reading_speed: int|null,
+	 *     post_types: list<string>,
+	 * } The settings.
 	 */
 	private function all(): array {
 
@@ -169,7 +179,7 @@ final class Settings {
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param mixed $input The field's value, or the saved int on the second run.
+	 * @param mixed $input The field's value, or the int saved by the first run.
 	 * @return int|null Letters per minute, or null for the library's default.
 	 */
 	private function sanitize_reading_speed( mixed $input ): ?int {
