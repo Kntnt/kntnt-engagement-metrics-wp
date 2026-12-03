@@ -1,19 +1,16 @@
-# Swedish translation of Kntnt Engagement Metrics.
-# Copyright (C) 2026 Kntnt
-# This file is distributed under the GPL-3.0-or-later.
 msgid ""
 msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Content-Type: text/plain; charset=UTF-8\n"
+"Language: sv_SE\n"
 "Language-Team: Kntnt <info@kntnt.se>\n"
 "Last-Translator: Kntnt <info@kntnt.se>\n"
-"Language: sv_SE\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04 00:30+0100\n"
+"PO-Revision-Date: 2026-12-03T23:29:40+00:00\n"
 "POT-Creation-Date: 2026-12-04T00:27:31+01:00\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: Kntnt Engagement Metrics 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Domain: kntnt-engagement-metrics-wp\n"
 "X-Generator: WP-CLI 3.0.1\n"
 

@@ -135,6 +135,10 @@ bin/build-zip      # build/kntnt-engagement-metrics-wp.zip, with only the runtim
 
 The unit tests run without WordPress: `test/bootstrap.php` stands in for the little of it they reach.
 
+### Translations
+
+The settings page is translated into Swedish. After changing a translatable string, run `composer i18n`: it updates the template and `languages/kntnt-engagement-metrics-wp-sv_SE.po`. Translate the new or changed entries in the `.po` file, then run `composer i18n` again, which compiles it into the `.mo` and `.l10n.php` files the zip ships.
+
 ### End-to-end tests
 
 The end-to-end suite runs Playwright against a throwaway WordPress site on PHP 8.4, made with [mkwp](https://github.com/Kntnt/mkwp) and DDEV, with LiteSpeed Cache installed. It needs a running Docker provider, DDEV and mkwp.
