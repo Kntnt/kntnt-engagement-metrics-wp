@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Kntnt/mkwp/main/blueprint.schema.json",
+  "note": "The throwaway site of the end-to-end suite. site.sh builds it with mkwp. PHP 8.4 and LiteSpeed Cache as on the first client's site.",
+  "site": { "title": "Engagement Metrics E2E", "language": "en_US", "php": "8.4" },
+  "plugins": [
+    { "source": "litespeed-cache", "version": "7.9.4", "note": "Installed, not activated: litespeed.spec.ts activates it for its own tests." }
+  ],
+  "mu_plugins": [
+    "./e2e-site.php"
+  ],
+  "wp_cli": [
+    ["config", "set", "WP_HTTP_BLOCK_EXTERNAL", "true", "--raw"],
+    ["config", "set", "AUTOMATIC_UPDATER_DISABLED", "true", "--raw"],
+    ["e2e-seed"]
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "kntnt-engagement-metrics-wp",
+  "private": true,
+  "description": "Development tooling of the WordPress plugin Kntnt Engagement Metrics: the end-to-end suite. Not shipped.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test --config test/e2e/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.59.1"
+  }
+}

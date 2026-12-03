@@ -1,0 +1,131 @@
+<?php
+/**
+ * Plugin Name: Kntnt Engagement Metrics E2E site
+ * Description: Test fixtures for the end-to-end suite. Never install it anywhere but the throwaway test site.
+ *
+ * Gives the throwaway site what the suite needs and a real site has of its
+ * own: a custom post type like the client's, a stand-in for Matomo, a
+ * script for LiteSpeed Cache to optimise, and a WP-CLI command that seeds
+ * the content.
+ *
+ * @package Kntnt\Engagement_Metrics_WP
+ */
+
+declare( strict_types = 1 );
+
+// Prevent direct file access outside WordPress.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+// A public post type like the client's `magasin`, which the plugin's
+// settings leave unticked by default.
+add_action(
+	'init',
+	static function (): void {
+		register_post_type(
+			'magasin',
+			[
+				'label' => 'Magasin',
+				'public' => true,
+				'has_archive' => true,
+				'show_in_rest' => true,
+			],
+		);
+	},
+);
+
+// The Matomo stub of the library's docs/testing-strategy.md, *Analytics
+// stubs*: the snippet's `_paq` array, and Matomo loaded and initialised with
+// one async tracker, as Matomo Cloud's classic code leaves it. Matomo's
+// tracker is GPL-licensed and unneeded, so only what the add-on reads is
+// here. It is kept out of LiteSpeed Cache's optimisation, which would
+// otherwise delay it until the visitor interacts: how the site's real Matomo
+// loads under LiteSpeed is the site's own configuration, not the plugin's.
+add_action(
+	'wp_head',
+	static function (): void {
+		wp_print_inline_script_tag(
+			"window._paq = window._paq || []; window._paq.push(['trackPageView']);\n" .
+			"window.Matomo = { initialized: true, getAsyncTrackers: () => [{}] };",
+			[
+				'id' => 'e2e-matomo-stub',
+				'data-no-optimize' => '1',
+				'data-no-defer' => '1',
+			],
+		);
+	},
+	1,
+);
+
+// A core script that LiteSpeed Cache's defaults do not exclude, so a test can
+// see that its JavaScript optimisation is on.
+add_action(
+	'wp_enqueue_scripts',
+	static function (): void {
+		wp_enqueue_script( 'wp-dom-ready' );
+	},
+);
+
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+
+	/**
+	 * Seeds the content the suite visits: an article long enough to scroll,
+	 * a page, a `magasin` post, and an editor.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp e2e-seed
+	 */
+	WP_CLI::add_command(
+		'e2e-seed',
+		static function (): void {
+
+			// Fifteen paragraphs under a few headings, so the article is longer
+			// than the window and its first screen holds well over ten seconds of
+			// reading at 1100 letters per minute.
+			$paragraph = 'Reading is not the same as visiting. A visitor who opens an article and leaves it in a tab behind other work has not read it, and a visitor who flicks to the bottom in three seconds has not read it either. What matters is how much of the text could have been read, in the time the visitor actually gave it, at a pace a person can keep up.';
+			$blocks = [];
+			for ( $i = 1; $i <= 15; ++$i ) {
+				if ( $i % 5 === 1 ) {
+					$blocks[] = "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">Section {$i}</h2>\n<!-- /wp:heading -->";
+				}
+				$blocks[] = "<!-- wp:paragraph -->\n<p>{$paragraph}</p>\n<!-- /wp:paragraph -->";
+			}
+			$content = implode( "\n\n", $blocks );
+
+			// One post of each kind the suite needs, found by its slug.
+			$posts = [
+				[ 'post', 'e2e-article', 'Why we stopped counting page views' ],
+				[ 'page', 'e2e-page', 'About reading' ],
+				[ 'magasin', 'e2e-magasin', 'A magazine story' ],
+			];
+			foreach ( $posts as [ $type, $slug, $title ] ) {
+				wp_insert_post(
+					[
+						'post_type' => $type,
+						'post_name' => $slug,
+						'post_title' => $title,
+						'post_content' => $content,
+						'post_status' => 'publish',
+					],
+				);
+			}
+
+			// A logged-in reader who is not an administrator.
+			wp_insert_user(
+				[
+					'user_login' => 'e2e-editor',
+					'user_email' => 'e2e-editor@example.test',
+					'user_pass' => 'e2e-editor-password',
+					'role' => 'editor',
+				],
+			);
+
+			flush_rewrite_rules();
+			WP_CLI::success( 'Seeded.' );
+
+		},
+	);
+
+}
