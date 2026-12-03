@@ -5,7 +5,9 @@
  *
  * A test sets the request in `$GLOBALS['kntnt_em_test']`: `options`,
  * `logged_in`, `admin`, `feed`, and `singular`, the post type of the singular
- * view or null for any other view.
+ * view or null for any other view. The stand-ins keep what the plugin
+ * registers there too: `hooks`, `scripts`, `settings`, `settings_errors` and
+ * `options_pages`.
  *
  * @package Kntnt\Engagement_Metrics_WP
  */
@@ -25,6 +27,9 @@ function kntnt_em_test_reset( array $state = [] ): void {
 		'hooks' => [],
 		'scripts' => [],
 		'options' => [],
+		'settings' => [],
+		'settings_errors' => [],
+		'options_pages' => [],
 		'logged_in' => false,
 		'admin' => false,
 		'feed' => false,
@@ -102,6 +107,19 @@ function apply_filters( string $hook, mixed $value, mixed ...$args ): mixed {
  */
 function get_option( string $name, mixed $default_value = false ): mixed {
 	return $GLOBALS['kntnt_em_test']['options'][ $name ] ?? $default_value;
+}
+
+/**
+ * Stands in for WordPress's option remover.
+ *
+ * @param string $name The option.
+ *
+ * @return bool True when it was there.
+ */
+function delete_option( string $name ): bool {
+	$found = array_key_exists( $name, $GLOBALS['kntnt_em_test']['options'] );
+	unset( $GLOBALS['kntnt_em_test']['options'][ $name ] );
+	return $found;
 }
 
 /**
@@ -193,6 +211,108 @@ function kntnt_em_test_script_tags(): array {
 		$tags[ $handle ] = apply_filters( 'wp_script_attributes', $attributes );
 	}
 	return $tags;
+}
+
+/**
+ * Stands in for WordPress's registry of settings, which keeps each one's
+ * arguments, its sanitising callback among them.
+ *
+ * @param string               $option_group The settings group.
+ * @param string               $option_name  The option.
+ * @param array<string, mixed> $args         The arguments.
+ */
+function register_setting( string $option_group, string $option_name, array $args = [] ): void {
+	$GLOBALS['kntnt_em_test']['settings'][ $option_name ] = [ 'group' => $option_group, ...$args ];
+}
+
+/**
+ * Stands in for WordPress's queue of messages from saving a setting.
+ *
+ * @param string $setting The setting.
+ * @param string $code    The message's code.
+ * @param string $message The message.
+ * @param string $type    Its type.
+ */
+function add_settings_error( string $setting, string $code, string $message, string $type = 'error' ): void {
+	$GLOBALS['kntnt_em_test']['settings_errors'][] = [ 'setting' => $setting, 'code' => $code, 'message' => $message, 'type' => $type ];
+}
+
+/**
+ * Stands in for WordPress's admin page registry, keeping each page under
+ * Settings by its slug.
+ *
+ * @param string   $page_title The page's title.
+ * @param string   $menu_title The menu item.
+ * @param string   $capability Who may see it.
+ * @param string   $menu_slug  The slug.
+ * @param callable $callback   What renders it.
+ *
+ * @return string The page's hook name.
+ */
+function add_options_page( string $page_title, string $menu_title, string $capability, string $menu_slug, callable $callback ): string {
+	$GLOBALS['kntnt_em_test']['options_pages'][ $menu_slug ] = [ 'capability' => $capability, 'callback' => $callback ];
+	return "settings_page_{$menu_slug}";
+}
+
+/**
+ * Stands in for WordPress's settings sections, which the tests do not render.
+ *
+ * @param string   $id       The section.
+ * @param string   $title    Its title.
+ * @param callable $callback What renders its introduction.
+ * @param string   $page     The page.
+ */
+function add_settings_section( string $id, string $title, callable $callback, string $page ): void {}
+
+/**
+ * Stands in for WordPress's settings fields, which the tests do not render.
+ *
+ * @param string               $id       The field.
+ * @param string               $title    Its label.
+ * @param callable             $callback What renders it.
+ * @param string               $page     The page.
+ * @param string               $section  The section.
+ * @param array<string, mixed> $args     Further arguments.
+ */
+function add_settings_field( string $id, string $title, callable $callback, string $page, string $section = 'default', array $args = [] ): void {}
+
+/**
+ * Stands in for WordPress's post types, as on a site with the client's
+ * `magasin`: the public ones by name.
+ *
+ * @param array<string, mixed> $args   Only `public` is honoured.
+ * @param string               $output Ignored: names.
+ *
+ * @return array<string, string> The names, by name.
+ */
+function get_post_types( array $args = [], string $output = 'names' ): array {
+	$public = [ 'post', 'page', 'attachment', 'magasin' ];
+	$names = ( $args['public'] ?? false ) ? $public : [ ...$public, 'revision', 'nav_menu_item' ];
+	return array_combine( $names, $names );
+}
+
+/**
+ * Stands in for WordPress's sanitiser of a line of text: no tags, no line
+ * breaks or tabs, no runs of spaces, nothing around it.
+ *
+ * @param string $str The text.
+ *
+ * @return string The sanitised text.
+ */
+function sanitize_text_field( string $str ): string {
+	return trim( (string) preg_replace( '/[\r\n\t ]+/', ' ', strip_tags( $str ) ) );
+}
+
+/**
+ * Stands in for WordPress's translation, here into English.
+ *
+ * @param string $text   The text.
+ * @param string $domain The text domain.
+ *
+ * @return string The text.
+ */
+function __( string $text, string $domain = 'default' ): string {
+	return $text;
 }
 
 require __DIR__ . '/../autoloader.php';

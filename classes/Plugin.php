@@ -31,10 +31,25 @@ final class Plugin {
 	 */
 	public function __construct( string $plugin_file ) {
 
-		$scripts = new Scripts( new Settings(), $plugin_file );
+		$settings = new Settings();
+
+		$scripts = new Scripts( $settings, $plugin_file );
 		add_action( 'wp_enqueue_scripts', $scripts->enqueue( ... ) );
 		add_filter( 'wp_script_attributes', $scripts->add_attributes( ... ) );
 		( new Optimizer_Exclusions() )->register();
+
+		// Only the settings page has text to translate.
+		if ( is_admin() ) {
+			add_action(
+				'init',
+				static function () use ( $plugin_file ): void {
+					load_plugin_textdomain( 'kntnt-engagement-metrics-wp', false, dirname( plugin_basename( $plugin_file ) ) . '/languages' );
+				},
+			);
+			$page = new Settings_Page( $settings );
+			add_action( 'admin_init', $page->register( ... ) );
+			add_action( 'admin_menu', $page->add_page( ... ) );
+		}
 
 	}
 
