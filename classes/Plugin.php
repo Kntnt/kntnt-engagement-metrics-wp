@@ -34,6 +34,7 @@ final class Plugin {
 		$scripts = new Scripts( new Settings(), $plugin_file );
 		add_action( 'wp_enqueue_scripts', $scripts->enqueue( ... ) );
 		add_filter( 'wp_script_attributes', $scripts->add_attributes( ... ) );
+		( new Optimizer_Exclusions() )->register();
 
 	}
 
