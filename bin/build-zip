@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+#
+# Builds the plugin's installable zip from the working tree, with only the
+# files a site runs: the main plugin file, the autoloader, uninstall.php, the
+# classes, the bundled library with its licence, the compiled translations
+# and the plugin's licence. Tests, tooling and sources stay out.
+#
+# Usage: bin/build-zip
+#
+# Writes build/kntnt-engagement-metrics-wp.zip, whose one top directory is
+# kntnt-engagement-metrics-wp/, and prints its path.
+#
+# Exit codes: 0 on success, 1 on a failure.
+#
+# Requires: GNU Bash 5+ and zip.
+
+set -euo pipefail
+
+readonly slug='kntnt-engagement-metrics-wp'
+
+plugin_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly plugin_dir
+
+# The directory the files are staged in, removed on exit. Global, since the
+# trap runs after main() has returned.
+staging=''
+
+main() {
+	local out
+	staging="$(mktemp -d)"
+	trap 'rm -rf "$staging"' EXIT
+	out="$plugin_dir/build/$slug.zip"
+
+	# Stage the runtime files under the plugin's directory name.
+	local target="$staging/$slug"
+	mkdir -p "$target/languages"
+	cp "$plugin_dir/$slug.php" "$plugin_dir/autoloader.php" "$plugin_dir/uninstall.php" "$plugin_dir/LICENSE" "$target/"
+	cp -R "$plugin_dir/classes" "$plugin_dir/js" "$target/"
+	local file
+	shopt -s nullglob
+	for file in "$plugin_dir"/languages/*.mo "$plugin_dir"/languages/*.l10n.php; do
+		cp "$file" "$target/languages/"
+	done
+
+	# Zip it afresh, since zip adds to an archive that exists, and without
+	# macOS's extra attributes.
+	mkdir -p "$plugin_dir/build"
+	rm -f "$out"
+	(cd "$staging" && zip -X -r -q "$out" "$slug")
+
+	echo "$out"
+}
+
+main "$@"
