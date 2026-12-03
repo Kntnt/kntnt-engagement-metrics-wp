@@ -1,0 +1,88 @@
+# Copyright (C) 2026 Kntnt
+# This file is distributed under the GPL-3.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: Kntnt <info@kntnt.se>\n"
+"Last-Translator: Kntnt <info@kntnt.se>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-04T00:27:31+01:00\n"
+"Project-Id-Version: Kntnt Engagement Metrics 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"X-Domain: kntnt-engagement-metrics-wp\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: kntnt-engagement-metrics-wp.php:3
+#: classes/Settings_Page.php:96
+msgid "Kntnt Engagement Metrics"
+msgstr ""
+
+#. Plugin URI of the plugin
+#. Author URI of the plugin
+#: kntnt-engagement-metrics-wp.php:8
+#: kntnt-engagement-metrics-wp.php:10
+msgid "https://www.kntnt.se/"
+msgstr ""
+
+#. Description of the plugin
+#: kntnt-engagement-metrics-wp.php:4
+msgid "Estimates how long visitors actually read a page's text, and how much of it, and reports it to the site's Matomo."
+msgstr ""
+
+#. Author of the plugin
+#: kntnt-engagement-metrics-wp.php:9
+msgid "Kntnt"
+msgstr ""
+
+#: classes/Settings.php:193
+msgid "The reading speed must be a whole number of letters per minute, greater than 0. The previous value is kept."
+msgstr ""
+
+#: classes/Settings_Page.php:74
+msgid "Text root"
+msgstr ""
+
+#: classes/Settings_Page.php:75
+msgid "Exclude"
+msgstr ""
+
+#: classes/Settings_Page.php:76
+msgid "Reading speed"
+msgstr ""
+
+#: classes/Settings_Page.php:77
+msgid "Post types"
+msgstr ""
+
+#: classes/Settings_Page.php:97
+msgid "Engagement Metrics"
+msgstr ""
+
+#: classes/Settings_Page.php:127
+msgid "Kntnt Engagement Metrics estimates how long each visitor actually read a page's text, and how much of it, and reports it to the site's Matomo as events in the category Reading. It measures singular views of the post types ticked below, for visitors who are not logged in."
+msgstr ""
+
+#. translators: 1: The bundled library's version. 2: The commit it was built from.
+#: classes/Settings_Page.php:133
+#, php-format
+msgid "Bundled library: version %1$s, commit %2$s."
+msgstr ""
+
+#: classes/Settings_Page.php:150
+msgid "A CSS selector for the part of the page that holds the text. Empty means the first <article>, else the first <main>, else the whole page. If the theme has neither <article> nor <main>, set it, or menus, sidebars and footers are measured as text."
+msgstr ""
+
+#: classes/Settings_Page.php:162
+msgid "A CSS selector for text inside the text root that is not measured, such as related posts or comments. Empty means none."
+msgstr ""
+
+#: classes/Settings_Page.php:179
+msgid "Letters per minute. Letters are letters and digits; spaces and punctuation are not counted. Empty means the library's default, 1100, the rate for English."
+msgstr ""
+
+#: classes/Settings_Page.php:203
+msgid "Singular views of the ticked post types are measured."
+msgstr ""

@@ -1,4 +1,4 @@
-import { expect, logIn, resetSite, savedSettings, saveSettings, test, users } from './helpers.ts'
+import { expect, logIn, resetSite, savedSettings, saveSettings, test, users, wp } from './helpers.ts'
 
 // The settings page under Settings saves its form through the Settings API
 // and sanitises it.
@@ -59,4 +59,16 @@ test('an editor cannot reach the page', async ({ page }) => {
   await logIn(page, users.editor)
   const response = await page.goto(settingsPage)
   expect(response?.status()).toBe(403)
+})
+
+test('the page is in Swedish for a user whose language is Swedish', async ({ page }) => {
+  wp('user', 'meta', 'update', users.admin.login, 'locale', 'sv_SE')
+  try {
+    await logIn(page, users.admin)
+    await page.goto(settingsPage)
+    await expect(page.locator(`label[for="kntnt-engagement-metrics-wp-reading-speed"]`)).toHaveText('Läshastighet')
+    await expect(page.locator('.form-table')).toContainText('Som bokstäver räknas bokstäver och siffror')
+  } finally {
+    wp('user', 'meta', 'delete', users.admin.login, 'locale')
+  }
 })

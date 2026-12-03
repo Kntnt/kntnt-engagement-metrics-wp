@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Kntnt Engagement Metrics
- * Description:       Measures how long, and how much of a page's text, visitors actually read, with Kntnt Engagement Metrics, and reports it to the site's Matomo.
+ * Description:       Estimates how long visitors actually read a page's text, and how much of it, and reports it to the site's Matomo.
  * Version:           0.1.0
  * Requires at least: 6.4
  * Requires PHP:      8.3

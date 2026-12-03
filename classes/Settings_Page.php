@@ -124,7 +124,7 @@ final class Settings_Page {
 	 */
 	public function render_introduction(): void {
 
-		echo '<p>' . esc_html__( 'Kntnt Engagement Metrics estimates how long, and how much of a page\'s text, each visitor actually read, and reports it to the site\'s Matomo as events in the category Reading. It runs on singular views of the post types below, for visitors who are not logged in.', 'kntnt-engagement-metrics-wp' ) . '</p>';
+		echo '<p>' . esc_html__( 'Kntnt Engagement Metrics estimates how long each visitor actually read a page\'s text, and how much of it, and reports it to the site\'s Matomo as events in the category Reading. It measures singular views of the post types ticked below, for visitors who are not logged in.', 'kntnt-engagement-metrics-wp' ) . '</p>';
 		printf(
 			'<p>%s</p>',
 			esc_html(
