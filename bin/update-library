@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+#
+# Copies the built script-tag files of Kntnt Engagement Metrics into js/ and
+# records the library's version and commit, which the tags carry for cache
+# busting and the settings page and README.md show.
+#
+# Usage: bin/update-library <library-checkout>
+#
+#   <library-checkout>  A clone of Kntnt/kntnt-engagement-metrics in which
+#                       `bun run build` has run, with no uncommitted change
+#                       to a tracked file, so that the files are those of the
+#                       commit recorded.
+#
+# It copies packages/core/dist/kntnt-engagement-metrics.min.js,
+# packages/matomo/dist/kntnt-engagement-metrics-matomo.min.js and the
+# library's MIT licence, LICENSE, which must stay with them, to js/. It writes
+# the version of packages/core/package.json and the checkout's commit into
+# classes/Library.php and README.md.
+#
+# Exit codes: 0 on success, 1 on a failure, 2 on wrong usage.
+#
+# Requires: GNU Bash 5+, git and jq.
+
+set -euo pipefail
+
+# Read the checkout without writing to it: no refresh of its index.
+export GIT_OPTIONAL_LOCKS=0
+
+plugin_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly plugin_dir
+
+# The files to copy, relative to the checkout, by their name in js/.
+declare -rA files=(
+	[kntnt-engagement-metrics.min.js]=packages/core/dist/kntnt-engagement-metrics.min.js
+	[kntnt-engagement-metrics-matomo.min.js]=packages/matomo/dist/kntnt-engagement-metrics-matomo.min.js
+	[LICENSE]=LICENSE
+)
+
+# Prints an error and exits.
+die() {
+	echo "update-library: $1" >&2
+	exit "${2:-1}"
+}
+
+# Replaces the one line of a file that matches a regular expression.
+#
+# Arguments: the file, the expression, the new line.
+replace_line() {
+	local file="$1" pattern="$2" replacement="$3"
+	local line count=0 out=()
+	while IFS= read -r line || [[ -n $line ]]; do
+		if [[ $line =~ $pattern ]]; then
+			out+=("$replacement")
+			count=$((count + 1))
+		else
+			out+=("$line")
+		fi
+	done <"$file"
+	[[ $count -eq 1 ]] || die "expected one line matching '$pattern' in $file, found $count"
+	printf '%s\n' "${out[@]}" >"$file"
+}
+
+main() {
+	[[ $# -eq 1 ]] || die 'usage: bin/update-library <library-checkout>' 2
+	local checkout="$1"
+
+	# The checkout must hold the built files, and nothing uncommitted that
+	# they could have been built from.
+	local name
+	for name in "${!files[@]}"; do
+		[[ -f "$checkout/${files[$name]}" ]] || die "missing $checkout/${files[$name]}; run 'bun install && bun run build' there first"
+	done
+	git -C "$checkout" rev-parse --git-dir >/dev/null 2>&1 || die "$checkout is not a git checkout"
+	[[ -z "$(git -C "$checkout" status --porcelain --untracked-files=no)" ]] || die "$checkout has uncommitted changes; the files would not match its commit"
+
+	local version commit
+	version="$(jq -r '.version' "$checkout/packages/core/package.json")"
+	commit="$(git -C "$checkout" rev-parse HEAD)"
+	[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || die "unexpected version '$version'"
+
+	for name in "${!files[@]}"; do
+		cp "$checkout/${files[$name]}" "$plugin_dir/js/$name"
+	done
+
+	replace_line "$plugin_dir/classes/Library.php" '^	public const string VERSION = ' "	public const string VERSION = '$version';"
+	replace_line "$plugin_dir/classes/Library.php" '^	public const string COMMIT = ' "	public const string COMMIT = '$commit';"
+	replace_line "$plugin_dir/README.md" '^The bundled files are version ' "The bundled files are version $version, built from commit [\`${commit:0:7}\`](https://github.com/Kntnt/kntnt-engagement-metrics/commit/$commit)."
+
+	echo "Bundled Kntnt Engagement Metrics $version at ${commit:0:7}."
+}
+
+main "$@"
