@@ -7,7 +7,9 @@
  * `logged_in`, `admin`, `feed`, and `singular`, the post type of the singular
  * view or null for any other view. The stand-ins keep what the plugin
  * registers there too: `hooks`, `scripts`, `settings`, `settings_errors` and
- * `options_pages`.
+ * `options_pages`. For the updater, `site_transients` holds the site
+ * transients, `http` the answer to the next request, as a `WP_Error` or an
+ * array with `code` and `body`, and `requests` the addresses requested.
  *
  * @package Kntnt\Engagement_Metrics_WP
  */
@@ -30,6 +32,9 @@ function kntnt_em_test_reset( array $state = [] ): void {
 		'settings' => [],
 		'settings_errors' => [],
 		'options_pages' => [],
+		'site_transients' => [],
+		'http' => [ 'code' => 404, 'body' => '' ],
+		'requests' => [],
 		'logged_in' => false,
 		'admin' => false,
 		'feed' => false,
@@ -312,6 +317,191 @@ function sanitize_text_field( string $str ): string {
  * @return string The text.
  */
 function __( string $text, string $domain = 'default' ): string {
+	return $text;
+}
+
+/**
+ * Stands in for WordPress's error object, as far as the updater reads it.
+ */
+final class WP_Error {
+
+	/**
+	 * Keeps the message.
+	 *
+	 * @param string $code    The error's code.
+	 * @param string $message The message.
+	 */
+	public function __construct( private string $code = '', private string $message = '' ) {}
+
+	/**
+	 * Gives the message.
+	 *
+	 * @return string The message.
+	 */
+	public function get_error_message(): string {
+		return $this->message;
+	}
+
+}
+
+/**
+ * Stands in for WordPress's test of an error.
+ *
+ * @param mixed $thing What to test.
+ *
+ * @return bool True for a WP_Error.
+ */
+function is_wp_error( mixed $thing ): bool {
+	return $thing instanceof WP_Error;
+}
+
+/**
+ * Stands in for WordPress's site transients, which never expire here.
+ *
+ * @param string $transient The transient.
+ *
+ * @return mixed Its value, or false.
+ */
+function get_site_transient( string $transient ): mixed {
+	return $GLOBALS['kntnt_em_test']['site_transients'][ $transient ]['value'] ?? false;
+}
+
+/**
+ * Stands in for WordPress's site transients, keeping the expiry to test it.
+ *
+ * @param string $transient  The transient.
+ * @param mixed  $value      Its value.
+ * @param int    $expiration Its lifetime in seconds.
+ *
+ * @return bool Always true.
+ */
+function set_site_transient( string $transient, mixed $value, int $expiration = 0 ): bool {
+	$GLOBALS['kntnt_em_test']['site_transients'][ $transient ] = [ 'value' => $value, 'expiration' => $expiration ];
+	return true;
+}
+
+/**
+ * Stands in for WordPress's site transients.
+ *
+ * @param string $transient The transient.
+ *
+ * @return bool True when it was there.
+ */
+function delete_site_transient( string $transient ): bool {
+	$found = isset( $GLOBALS['kntnt_em_test']['site_transients'][ $transient ] );
+	unset( $GLOBALS['kntnt_em_test']['site_transients'][ $transient ] );
+	return $found;
+}
+
+/**
+ * Stands in for WordPress's HTTP client: records the address and gives the
+ * answer the test set.
+ *
+ * @param string               $url  The address.
+ * @param array<string, mixed> $args The request's arguments.
+ *
+ * @return array<string, mixed>|WP_Error The answer.
+ */
+function wp_remote_get( string $url, array $args = [] ): array|WP_Error {
+	$GLOBALS['kntnt_em_test']['requests'][] = $url;
+	return $GLOBALS['kntnt_em_test']['http'];
+}
+
+/**
+ * Stands in for WordPress's reader of an answer's status.
+ *
+ * @param array<string, mixed>|WP_Error $response The answer.
+ *
+ * @return int|string The status, or '' for an error.
+ */
+function wp_remote_retrieve_response_code( array|WP_Error $response ): int|string {
+	return is_array( $response ) ? $response['code'] : '';
+}
+
+/**
+ * Stands in for WordPress's reader of an answer's body.
+ *
+ * @param array<string, mixed>|WP_Error $response The answer.
+ *
+ * @return string The body, or '' for an error.
+ */
+function wp_remote_retrieve_body( array|WP_Error $response ): string {
+	return is_array( $response ) ? $response['body'] : '';
+}
+
+/**
+ * Stands in for WordPress's URL parser.
+ *
+ * @param string $url       The address.
+ * @param int    $component The part, as for parse_url().
+ *
+ * @return mixed The part.
+ */
+function wp_parse_url( string $url, int $component = -1 ): mixed {
+	return parse_url( $url, $component );
+}
+
+/**
+ * Stands in for WordPress's reader of a file's header, as WordPress reads
+ * it: each field from the first line that names it.
+ *
+ * @param string                $file    The file.
+ * @param array<string, string> $headers The fields, by key.
+ *
+ * @return array<string, string> The values, by key.
+ */
+function get_file_data( string $file, array $headers ): array {
+	$text = (string) file_get_contents( $file );
+	$values = [];
+	foreach ( $headers as $key => $field ) {
+		$found = preg_match( '/^(?:[ \t]*<\?php)?[ \t\/*#@]*' . preg_quote( $field, '/' ) . ':(.*)$/mi', $text, $match );
+		$values[ $key ] = $found ? trim( $match[1] ) : '';
+	}
+	return $values;
+}
+
+/**
+ * Stands in for WordPress's name of a plugin file, relative to the plugins
+ * directory.
+ *
+ * @param string $file The file.
+ *
+ * @return string Its directory and name.
+ */
+function plugin_basename( string $file ): string {
+	return basename( dirname( $file ) ) . '/' . basename( $file );
+}
+
+/**
+ * Stands in for WordPress's site information, here only its version.
+ *
+ * @param string $show What to give.
+ *
+ * @return string The WordPress version for `version`, else ''.
+ */
+function get_bloginfo( string $show = '' ): string {
+	return $show === 'version' ? '6.9' : '';
+}
+
+/**
+ * Stands in for WordPress's paragraph formatter.
+ *
+ * @param string $text The text.
+ *
+ * @return string The text in paragraphs.
+ */
+function wpautop( string $text ): string {
+	return '<p>' . str_replace( "\n\n", "</p>\n<p>", trim( $text ) ) . '</p>';
+}
+
+/**
+ * Stands in for WordPress's filter of post HTML, which lets this through.
+ *
+ * @param string $text The HTML.
+ *
+ * @return string The HTML.
+ */
+function wp_kses_post( string $text ): string {
 	return $text;
 }
 
