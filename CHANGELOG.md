@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] – 2026-12-04
+
 ### Added
 
 - Updates from the plugin's GitHub releases. WordPress offers a newer version on its Updates page, as for a plugin from the directory, and *View version details* shows its changes. Deleting the plugin also removes the cached answer from GitHub.
