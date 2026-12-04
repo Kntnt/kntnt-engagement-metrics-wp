@@ -58,10 +58,10 @@ final class UpdaterTest extends TestCase {
 	 * @return stdClass The transient.
 	 */
 	private function checked(): stdClass {
-		$transient = new stdClass();
-		$transient->checked = [ self::PLUGIN => '0.1.0' ];
-		$transient->response = [];
-		return $transient;
+		return (object) [
+			'checked' => [ self::PLUGIN => '0.1.0' ],
+			'response' => [],
+		];
 	}
 
 	public function test_a_newer_release_with_a_zip_is_offered_with_the_headers_floors(): void {

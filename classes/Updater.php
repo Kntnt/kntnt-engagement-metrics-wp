@@ -96,12 +96,9 @@ final class Updater {
 		}
 
 		// Nothing to offer unless the release is newer and installable.
-		$version = ltrim( $this->str_field( $release, 'tag_name' ), 'v' );
-		if ( ! version_compare( $this->str_field( $plugin_data, 'Version' ), $version, '<' ) ) {
-			return $transient;
-		}
+		$version = $this->version( $release );
 		$package = $this->zip_url( $release );
-		if ( $package === null ) {
+		if ( $package === null || ! version_compare( $this->str_field( $plugin_data, 'Version' ), $version, '<' ) ) {
 			return $transient;
 		}
 
@@ -109,20 +106,20 @@ final class Updater {
 		// The floors come from the header, so that WordPress never installs
 		// the update on a site that no longer meets them.
 		$plugin = plugin_basename( Plugin::get_plugin_file() );
-		$update = new \stdClass();
-		$update->slug = dirname( $plugin );
-		$update->plugin = $plugin;
-		$update->new_version = $version;
-		$update->url = $this->str_field( $release, 'html_url' );
-		$update->package = $package;
-		$update->tested = get_bloginfo( 'version' );
-		$update->requires = $this->str_field( $plugin_data, 'RequiresWP' );
-		$update->requires_php = $this->str_field( $plugin_data, 'RequiresPHP' );
+		$update = (object) [
+			'slug' => dirname( $plugin ),
+			'plugin' => $plugin,
+			'new_version' => $version,
+			'url' => $this->str_field( $release, 'html_url' ),
+			'package' => $package,
+			'tested' => get_bloginfo( 'version' ),
+			'requires' => $this->str_field( $plugin_data, 'RequiresWP' ),
+			'requires_php' => $this->str_field( $plugin_data, 'RequiresPHP' ),
+		];
 
-		if ( ! isset( $transient->response ) || ! is_array( $transient->response ) ) {
-			$transient->response = [];
-		}
-		$transient->response[ $plugin ] = $update;
+		// The union keeps this update over any earlier one for the plugin.
+		$responses = is_array( $transient->response ?? null ) ? $transient->response : [];
+		$transient->response = [ $plugin => $update ] + $responses;
 
 		return $transient;
 
@@ -159,21 +156,20 @@ final class Updater {
 		// The release's notes are its section of CHANGELOG.md, in Markdown;
 		// shown as paragraphs, they are readable enough.
 		$plugin_data = Plugin::get_plugin_data();
-		$info = new \stdClass();
-		$info->name = $this->str_field( $plugin_data, 'Name' );
-		$info->slug = $slug;
-		$info->version = ltrim( $this->str_field( $release, 'tag_name' ), 'v' );
-		$info->author = $this->str_field( $plugin_data, 'Author' );
-		$info->homepage = $this->str_field( $plugin_data, 'PluginURI' );
-		$info->requires = $this->str_field( $plugin_data, 'RequiresWP' );
-		$info->requires_php = $this->str_field( $plugin_data, 'RequiresPHP' );
-		$info->tested = get_bloginfo( 'version' );
-		$info->download_link = $this->zip_url( $release ) ?? '';
-		$info->sections = [
-			'changelog' => wp_kses_post( wpautop( $this->str_field( $release, 'body' ) ) ),
+		return (object) [
+			'name' => $this->str_field( $plugin_data, 'Name' ),
+			'slug' => $slug,
+			'version' => $this->version( $release ),
+			'author' => $this->str_field( $plugin_data, 'Author' ),
+			'homepage' => $this->str_field( $plugin_data, 'PluginURI' ),
+			'requires' => $this->str_field( $plugin_data, 'RequiresWP' ),
+			'requires_php' => $this->str_field( $plugin_data, 'RequiresPHP' ),
+			'tested' => get_bloginfo( 'version' ),
+			'download_link' => $this->zip_url( $release ) ?? '',
+			'sections' => [
+				'changelog' => wp_kses_post( wpautop( $this->str_field( $release, 'body' ) ) ),
+			],
 		];
-
-		return $info;
 
 	}
 
@@ -213,23 +209,51 @@ final class Updater {
 			],
 		);
 
-		if ( is_wp_error( $response ) || wp_remote_retrieve_response_code( $response ) !== 200 ) {
-			$status = is_wp_error( $response ) ? $response->get_error_message() : (string) wp_remote_retrieve_response_code( $response );
-			Plugin::debug( "The lookup of the latest release of {$repository} failed: {$status}." );
-			set_site_transient( self::RELEASE_TRANSIENT, self::FAILURE_SENTINEL, self::FAILURE_CACHE_TTL );
-			return null;
+		if ( is_wp_error( $response ) ) {
+			return $this->unavailable( "The lookup of the latest release of {$repository} failed: {$response->get_error_message()}." );
+		}
+		$status = wp_remote_retrieve_response_code( $response );
+		if ( $status !== 200 ) {
+			return $this->unavailable( "The lookup of the latest release of {$repository} failed with the status {$status}." );
 		}
 
 		$release = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( ! is_array( $release ) || ! isset( $release['tag_name'] ) ) {
-			Plugin::debug( "The lookup of the latest release of {$repository} gave no release." );
-			set_site_transient( self::RELEASE_TRANSIENT, self::FAILURE_SENTINEL, self::FAILURE_CACHE_TTL );
-			return null;
+			return $this->unavailable( "The lookup of the latest release of {$repository} gave no release." );
 		}
 
 		set_site_transient( self::RELEASE_TRANSIENT, $release, self::RELEASE_CACHE_TTL );
 		return $release;
 
+	}
+
+	/**
+	 * Logs a failed lookup at the level `debug`, and caches it for a short
+	 * time.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param string $message What went wrong.
+	 *
+	 * @return null No release, for the caller to return.
+	 */
+	private function unavailable( string $message ): null {
+		Plugin::debug( $message );
+		set_site_transient( self::RELEASE_TRANSIENT, self::FAILURE_SENTINEL, self::FAILURE_CACHE_TTL );
+		return null;
+	}
+
+	/**
+	 * Gives the release's version, its tag without the leading `v`.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param array<mixed> $release The release.
+	 *
+	 * @return string The version, such as `1.2.3`.
+	 */
+	private function version( array $release ): string {
+		return ltrim( $this->str_field( $release, 'tag_name' ), 'v' );
 	}
 
 	/**
@@ -245,17 +269,10 @@ final class Updater {
 	private function zip_url( array $release ): ?string {
 
 		$assets = $release['assets'] ?? null;
-		if ( ! is_array( $assets ) ) {
-			return null;
-		}
+		$zip = is_array( $assets ) ? array_find( $assets, static fn( mixed $asset ): bool => is_array( $asset ) && ( $asset['content_type'] ?? null ) === 'application/zip' ) : null;
+		$url = is_array( $zip ) ? $zip['browser_download_url'] ?? null : null;
 
-		foreach ( $assets as $asset ) {
-			if ( is_array( $asset ) && ( $asset['content_type'] ?? null ) === 'application/zip' ) {
-				return is_string( $asset['browser_download_url'] ?? null ) ? $asset['browser_download_url'] : null;
-			}
-		}
-
-		return null;
+		return is_string( $url ) ? $url : null;
 
 	}
 
@@ -292,7 +309,8 @@ final class Updater {
 	 *                a string.
 	 */
 	private function str_field( array $data, string $key ): string {
-		return isset( $data[ $key ] ) && is_string( $data[ $key ] ) ? $data[ $key ] : '';
+		$value = $data[ $key ] ?? null;
+		return is_string( $value ) ? $value : '';
 	}
 
 }

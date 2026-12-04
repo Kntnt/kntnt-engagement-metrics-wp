@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 0.1.0
  */
-final class Scripts {
+final readonly class Scripts {
 
 	/**
 	 * The core's handle.
@@ -47,7 +47,7 @@ final class Scripts {
 	 * @param Settings $settings    The settings.
 	 * @param string   $plugin_file The main plugin file, to address `js/` by.
 	 */
-	public function __construct( private readonly Settings $settings, private readonly string $plugin_file ) {}
+	public function __construct( private Settings $settings, private string $plugin_file ) {}
 
 	/**
 	 * Enqueues both files, deferred, in the head.

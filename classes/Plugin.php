@@ -30,18 +30,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Plugin {
 
 	/**
-	 * The log levels by severity: a message is written when its level is at
-	 * or below the threshold. `none` silences the log.
+	 * The header fields read where WordPress's get_plugin_data() is not
+	 * loaded, by the keys it gives them.
 	 *
 	 * @since 0.2.0
-	 * @var array<string, int>
+	 * @var array<string, string>
 	 */
-	private const array LOG_LEVELS = [
-		'none' => -1,
-		'error' => 0,
-		'warning' => 1,
-		'info' => 2,
-		'debug' => 3,
+	private const array HEADERS = [
+		'Name' => 'Plugin Name',
+		'PluginURI' => 'Plugin URI',
+		'Version' => 'Version',
+		'Description' => 'Description',
+		'Author' => 'Author',
+		'AuthorURI' => 'Author URI',
+		'TextDomain' => 'Text Domain',
+		'DomainPath' => 'Domain Path',
+		'RequiresWP' => 'Requires at least',
+		'RequiresPHP' => 'Requires PHP',
+		'UpdateURI' => 'Update URI',
 	];
 
 	/**
@@ -80,15 +86,7 @@ final class Plugin {
 	 * @return self The instance.
 	 */
 	public static function get_instance( string $plugin_file = '' ): self {
-
-		if ( self::$instance === null ) {
-			self::$plugin_file = $plugin_file;
-			self::$plugin_data = null;
-			self::$instance = new self();
-		}
-
-		return self::$instance;
-
+		return self::$instance ??= new self( $plugin_file );
 	}
 
 	/**
@@ -106,43 +104,18 @@ final class Plugin {
 	 * Gives the main plugin file's header, parsed once.
 	 *
 	 * The keys are those of WordPress's get_plugin_data(), such as `Name`,
-	 * `Version`, `PluginURI`, `RequiresWP` and `RequiresPHP`.
+	 * `Version`, `PluginURI`, `RequiresWP` and `RequiresPHP`. That function
+	 * is loaded only in the admin, and the update check also runs from
+	 * cron, where get_file_data() reads the same fields.
 	 *
 	 * @since 0.2.0
 	 *
 	 * @return array<mixed> The header's fields.
 	 */
 	public static function get_plugin_data(): array {
-
-		if ( self::$plugin_data !== null ) {
-			return self::$plugin_data;
-		}
-
-		// get_plugin_data() is loaded only in the admin; the update check
-		// also runs from cron, where get_file_data() reads the same fields.
-		if ( function_exists( 'get_plugin_data' ) ) {
-			self::$plugin_data = get_plugin_data( self::$plugin_file, false, false );
-		} else {
-			self::$plugin_data = get_file_data(
-				self::$plugin_file,
-				[
-					'Name' => 'Plugin Name',
-					'PluginURI' => 'Plugin URI',
-					'Version' => 'Version',
-					'Description' => 'Description',
-					'Author' => 'Author',
-					'AuthorURI' => 'Author URI',
-					'TextDomain' => 'Text Domain',
-					'DomainPath' => 'Domain Path',
-					'RequiresWP' => 'Requires at least',
-					'RequiresPHP' => 'Requires PHP',
-					'UpdateURI' => 'Update URI',
-				],
-			);
-		}
-
-		return self::$plugin_data;
-
+		return self::$plugin_data ??= function_exists( 'get_plugin_data' )
+			? get_plugin_data( self::$plugin_file, false, false )
+			: get_file_data( self::$plugin_file, self::HEADERS );
 	}
 
 	/**
@@ -153,7 +126,7 @@ final class Plugin {
 	 * @param string $message The message.
 	 */
 	public static function error( string $message ): void {
-		self::log( 'error', $message );
+		self::log( Log_Level::Error, $message );
 	}
 
 	/**
@@ -164,7 +137,7 @@ final class Plugin {
 	 * @param string $message The message.
 	 */
 	public static function warning( string $message ): void {
-		self::log( 'warning', $message );
+		self::log( Log_Level::Warning, $message );
 	}
 
 	/**
@@ -175,7 +148,7 @@ final class Plugin {
 	 * @param string $message The message.
 	 */
 	public static function info( string $message ): void {
-		self::log( 'info', $message );
+		self::log( Log_Level::Info, $message );
 	}
 
 	/**
@@ -186,32 +159,27 @@ final class Plugin {
 	 * @param string $message The message.
 	 */
 	public static function debug( string $message ): void {
-		self::log( 'debug', $message );
+		self::log( Log_Level::Debug, $message );
 	}
 
 	/**
 	 * Writes a message to PHP's error log when its level passes the
 	 * threshold, as `[kntnt-engagement-metrics-wp] [LEVEL] message`.
 	 *
-	 * The threshold is the constant `KNTNT_ENGAGEMENT_METRICS_WP_LOG_LEVEL`,
-	 * one of the keys of LOG_LEVELS, and `error` when it is not set.
-	 *
 	 * @since 0.2.0
 	 *
-	 * @param string $level   The message's level.
-	 * @param string $message The message.
+	 * @param Log_Level $level   The message's level.
+	 * @param string    $message The message.
 	 */
-	private static function log( string $level, string $message ): void {
+	private static function log( Log_Level $level, string $message ): void {
 
-		$setting = defined( 'KNTNT_ENGAGEMENT_METRICS_WP_LOG_LEVEL' ) ? constant( 'KNTNT_ENGAGEMENT_METRICS_WP_LOG_LEVEL' ) : null;
-		$threshold = self::LOG_LEVELS[ is_string( $setting ) && isset( self::LOG_LEVELS[ $setting ] ) ? $setting : 'error' ];
-		if ( $threshold < 0 || self::LOG_LEVELS[ $level ] > $threshold ) {
+		if ( ! Log_Level::threshold()->admits( $level ) ) {
 			return;
 		}
 
 		// The plugin's log is PHP's error log, so error_log() is the point.
 		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-		error_log( '[kntnt-engagement-metrics-wp] [' . strtoupper( $level ) . '] ' . $message );
+		error_log( '[kntnt-engagement-metrics-wp] [' . strtoupper( $level->value ) . '] ' . $message );
 
 	}
 
@@ -220,17 +188,22 @@ final class Plugin {
 	 * registers their hooks: the one place to read the hook graph from.
 	 *
 	 * @since 0.1.0
+	 *
+	 * @param string $plugin_file The main plugin file.
 	 */
-	private function __construct() {
+	private function __construct( string $plugin_file ) {
+
+		self::$plugin_file = $plugin_file;
+		self::$plugin_data = null;
 
 		$settings = new Settings();
 
 		// The script tags on the measured views, and their exclusion from
 		// the optimisation plugins that would break them.
-		$scripts = new Scripts( $settings, self::$plugin_file );
+		$scripts = new Scripts( $settings, $plugin_file );
 		add_action( 'wp_enqueue_scripts', $scripts->enqueue( ... ) );
 		add_filter( 'wp_script_attributes', $scripts->add_attributes( ... ) );
-		( new Optimizer_Exclusions() )->register();
+		new Optimizer_Exclusions()->register();
 
 		// Only the admin has text to translate.
 		if ( is_admin() ) {

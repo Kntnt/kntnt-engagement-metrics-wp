@@ -114,8 +114,8 @@ final class Optimizer_Exclusions {
 	 */
 	public function add_attributes( array $attributes ): array {
 
-		$ids = array_map( static fn( string $handle ): string => "{$handle}-js", self::HANDLES );
-		if ( ! in_array( $attributes['id'] ?? null, $ids, true ) ) {
+		$id = $attributes['id'] ?? null;
+		if ( ! array_any( self::HANDLES, static fn( string $handle ): bool => $id === "{$handle}-js" ) ) {
 			return $attributes;
 		}
 

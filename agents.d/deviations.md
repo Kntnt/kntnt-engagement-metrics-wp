@@ -10,3 +10,5 @@ Read before running `phpcs`/`phpcbf`, or 'fixing' style, naming or test tooling.
 - **End-to-end tests run in DDEV through mkwp, not WordPress Playground** (`wordpress.md`): they need LiteSpeed Cache's optimisation on PHP 8.4, as on the first client's site.
 - **No `javascript-vanilla.md`:** the plugin ships no browser JavaScript of its own; `js/` is the library's build, and the Playwright tests are TypeScript under `general.md`.
 - Hooks and the option use the full prefix `kntnt_engagement_metrics_wp_`, unabbreviated.
+- **No property hooks,** though `php.md` asks for modern features: WPCS 3.4 requires PHPCS 3, whose tokenizer misreads them. The rest of PHP 8.4 passes both PHPCS and PHPStan. Recheck when WPCS allows PHPCS 4.
+- **The main file keeps pre-7.3 syntax,** with no trailing commas in calls: its PHP version guard must parse on the old PHP it guards against.

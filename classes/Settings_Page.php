@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 0.1.0
  */
-final class Settings_Page {
+final readonly class Settings_Page {
 
 	/**
 	 * The page's slug, which is also the settings group and the section's page.
@@ -50,7 +50,7 @@ final class Settings_Page {
 	 *
 	 * @param Settings $settings The settings.
 	 */
-	public function __construct( private readonly Settings $settings ) {}
+	public function __construct( private Settings $settings ) {}
 
 	/**
 	 * Registers the option, its section and its fields.
