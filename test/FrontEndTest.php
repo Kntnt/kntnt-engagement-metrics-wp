@@ -8,7 +8,6 @@
 
 declare( strict_types = 1 );
 
-use Kntnt\Engagement_Metrics_WP\Plugin;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,7 +30,7 @@ final class FrontEndTest extends TestCase {
 		if ( $measure !== null ) {
 			add_filter( 'kntnt_engagement_metrics_wp_measure', $measure );
 		}
-		new Plugin( dirname( __DIR__ ) . '/kntnt-engagement-metrics-wp.php' );
+		kntnt_em_test_boot();
 		do_action( 'wp_enqueue_scripts' );
 		return kntnt_em_test_script_tags();
 	}
@@ -124,7 +123,7 @@ final class FrontEndTest extends TestCase {
 				return [ ...$attributes, 'data-scroll-depth-milestones' => '10 20 30', 'data-observe' => true ];
 			},
 		);
-		new Plugin( dirname( __DIR__ ) . '/kntnt-engagement-metrics-wp.php' );
+		kntnt_em_test_boot();
 		do_action( 'wp_enqueue_scripts' );
 		$core = kntnt_em_test_script_tags()['kntnt-engagement-metrics'];
 		$this->assertSame( [ 'data-root' => '.entry-content', 'data-reading-speed' => '1000' ], $received );
@@ -137,7 +136,7 @@ final class FrontEndTest extends TestCase {
 	public function test_the_attributes_filter_cannot_change_anything_but_data_attributes(): void {
 		kntnt_em_test_reset();
 		add_filter( 'kntnt_engagement_metrics_wp_attributes', static fn(): array => [ 'src' => 'https://evil.test/x.js', 'onload' => 'alert(1)', 'data-start' => 'manual' ] );
-		new Plugin( dirname( __DIR__ ) . '/kntnt-engagement-metrics-wp.php' );
+		kntnt_em_test_boot();
 		do_action( 'wp_enqueue_scripts' );
 		$core = kntnt_em_test_script_tags()['kntnt-engagement-metrics'];
 		$this->assertStringStartsWith( self::JS, $core['src'] );

@@ -9,7 +9,6 @@
 
 declare( strict_types = 1 );
 
-use Kntnt\Engagement_Metrics_WP\Plugin;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -20,7 +19,7 @@ final class OptimizerExclusionsTest extends TestCase {
 
 	protected function setUp(): void {
 		kntnt_em_test_reset();
-		new Plugin( dirname( __DIR__ ) . '/kntnt-engagement-metrics-wp.php' );
+		kntnt_em_test_boot();
 		do_action( 'wp_enqueue_scripts' );
 	}
 

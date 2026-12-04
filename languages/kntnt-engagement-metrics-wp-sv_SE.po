@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Kntnt <info@kntnt.se>\n"
 "Last-Translator: Kntnt <info@kntnt.se>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T23:29:40+00:00\n"
+"PO-Revision-Date: 2026-12-04T14:08:10+00:00\n"
 "POT-Creation-Date: 2026-12-04T00:27:31+01:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: Kntnt Engagement Metrics 0.1.0\n"
@@ -21,14 +21,12 @@ msgid "Kntnt Engagement Metrics"
 msgstr "Kntnt Engagement Metrics"
 
 #. Plugin URI of the plugin
-#. Author URI of the plugin
-#: kntnt-engagement-metrics-wp.php:8
-#: kntnt-engagement-metrics-wp.php:10
-msgid "https://www.kntnt.se/"
-msgstr "https://www.kntnt.se/"
+#: kntnt-engagement-metrics-wp.php:4
+msgid "https://github.com/Kntnt/kntnt-engagement-metrics-wp"
+msgstr "https://github.com/Kntnt/kntnt-engagement-metrics-wp"
 
 #. Description of the plugin
-#: kntnt-engagement-metrics-wp.php:4
+#: kntnt-engagement-metrics-wp.php:5
 msgid "Estimates how long visitors actually read a page's text, and how much of it, and reports it to the site's Matomo."
 msgstr "Uppskattar hur länge besökarna faktiskt läste en sidas text, och hur mycket av den, och rapporterar det till webbplatsens Matomo."
 
@@ -37,7 +35,12 @@ msgstr "Uppskattar hur länge besökarna faktiskt läste en sidas text, och hur 
 msgid "Kntnt"
 msgstr "Kntnt"
 
-#: classes/Settings.php:193
+#. Author URI of the plugin
+#: kntnt-engagement-metrics-wp.php:10
+msgid "https://www.kntnt.se/"
+msgstr "https://www.kntnt.se/"
+
+#: classes/Settings.php:203
 msgid "The reading speed must be a whole number of letters per minute, greater than 0. The previous value is kept."
 msgstr "Läshastigheten måste vara ett heltal bokstäver per minut, större än 0. Det tidigare värdet behålls."
 
@@ -86,3 +89,9 @@ msgstr "Bokstäver per minut. Som bokstäver räknas bokstäver och siffror, men
 #: classes/Settings_Page.php:203
 msgid "Singular views of the ticked post types are measured."
 msgstr "Visningar av enskilda inlägg av de markerade inläggstyperna mäts."
+
+#. translators: 1: required PHP version, 2: the server's PHP version
+#: kntnt-engagement-metrics-wp.php:54
+#, php-format
+msgid "Kntnt Engagement Metrics needs PHP %1$s or later, but the server runs %2$s. The plugin has been deactivated."
+msgstr "Kntnt Engagement Metrics behöver PHP %1$s eller senare, men servern kör %2$s. Tillägget har inaktiverats."

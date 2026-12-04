@@ -8,7 +8,6 @@
 
 declare( strict_types = 1 );
 
-use Kntnt\Engagement_Metrics_WP\Plugin;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -27,7 +26,7 @@ final class SettingsTest extends TestCase {
 	 */
 	private function save( mixed $input, array $saved = [] ): mixed {
 		kntnt_em_test_reset( [ 'admin' => true, 'options' => [ 'kntnt_engagement_metrics_wp' => $saved ] ] );
-		new Plugin( dirname( __DIR__ ) . '/kntnt-engagement-metrics-wp.php' );
+		kntnt_em_test_boot();
 		do_action( 'admin_init' );
 		$sanitize = $GLOBALS['kntnt_em_test']['settings']['kntnt_engagement_metrics_wp']['sanitize_callback'];
 		return $sanitize( $input );

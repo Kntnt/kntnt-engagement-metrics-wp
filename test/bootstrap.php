@@ -316,3 +316,13 @@ function __( string $text, string $domain = 'default' ): string {
 }
 
 require __DIR__ . '/../autoloader.php';
+
+/**
+ * Wires the plugin into the current request, as its main file does, from
+ * scratch: the plugin is a singleton, and each test starts a new request.
+ */
+function kntnt_em_test_boot(): void {
+	$plugin = new ReflectionClass( \Kntnt\Engagement_Metrics_WP\Plugin::class );
+	$plugin->setStaticPropertyValue( 'instance', null );
+	\Kntnt\Engagement_Metrics_WP\Plugin::get_instance( dirname( __DIR__ ) . '/kntnt-engagement-metrics-wp.php' );
+}

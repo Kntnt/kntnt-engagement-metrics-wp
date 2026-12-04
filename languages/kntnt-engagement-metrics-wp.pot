@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: Kntnt <info@kntnt.se>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T23:29:40+00:00\n"
+"POT-Creation-Date: 2026-12-04T14:08:10+00:00\n"
 "Project-Id-Version: Kntnt Engagement Metrics 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "X-Domain: kntnt-engagement-metrics-wp\n"
@@ -21,14 +21,12 @@ msgid "Kntnt Engagement Metrics"
 msgstr ""
 
 #. Plugin URI of the plugin
-#. Author URI of the plugin
-#: kntnt-engagement-metrics-wp.php:8
-#: kntnt-engagement-metrics-wp.php:10
-msgid "https://www.kntnt.se/"
+#: kntnt-engagement-metrics-wp.php:4
+msgid "https://github.com/Kntnt/kntnt-engagement-metrics-wp"
 msgstr ""
 
 #. Description of the plugin
-#: kntnt-engagement-metrics-wp.php:4
+#: kntnt-engagement-metrics-wp.php:5
 msgid "Estimates how long visitors actually read a page's text, and how much of it, and reports it to the site's Matomo."
 msgstr ""
 
@@ -37,7 +35,12 @@ msgstr ""
 msgid "Kntnt"
 msgstr ""
 
-#: classes/Settings.php:193
+#. Author URI of the plugin
+#: kntnt-engagement-metrics-wp.php:10
+msgid "https://www.kntnt.se/"
+msgstr ""
+
+#: classes/Settings.php:203
 msgid "The reading speed must be a whole number of letters per minute, greater than 0. The previous value is kept."
 msgstr ""
 
@@ -85,4 +88,10 @@ msgstr ""
 
 #: classes/Settings_Page.php:203
 msgid "Singular views of the ticked post types are measured."
+msgstr ""
+
+#. translators: 1: required PHP version, 2: the server's PHP version
+#: kntnt-engagement-metrics-wp.php:54
+#, php-format
+msgid "Kntnt Engagement Metrics needs PHP %1$s or later, but the server runs %2$s. The plugin has been deactivated."
 msgstr ""
