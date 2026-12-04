@@ -44,7 +44,7 @@
             "@test"
         ],
         "i18n": [
-            "wp i18n make-pot . languages/kntnt-engagement-metrics-wp.pot --domain=kntnt-engagement-metrics-wp --package-name=\"Kntnt Engagement Metrics\" --exclude=bin,build,js,test --headers='{\"Report-Msgid-Bugs-To\":\"\",\"Last-Translator\":\"Kntnt <info@kntnt.se>\",\"Language-Team\":\"Kntnt <info@kntnt.se>\"}'",
+            "wp i18n make-pot . languages/kntnt-engagement-metrics-wp.pot --domain=kntnt-engagement-metrics-wp --package-name=\"Kntnt Engagement Metrics\" --exclude=bin,js,release-assets,test --headers='{\"Report-Msgid-Bugs-To\":\"\",\"Last-Translator\":\"Kntnt <info@kntnt.se>\",\"Language-Team\":\"Kntnt <info@kntnt.se>\"}'",
             "wp i18n update-po languages/kntnt-engagement-metrics-wp.pot languages/",
             "wp i18n make-mo languages/",
             "wp i18n make-php languages/"

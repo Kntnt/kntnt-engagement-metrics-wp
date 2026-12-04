@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+#
+# Builds the plugin's installable zip into release-assets/. /code:release
+# runs it after tagging the release commit and before pushing the tag, and
+# attaches what it leaves in release-assets/ to the GitHub release, which is
+# where the plugin's updater finds the zip.
+#
+# The zip holds only the files a site runs: the main plugin file, the
+# autoloader, uninstall.php, the classes, the bundled library with its
+# licence, the compiled translations, the README and the plugin's licence.
+# Tests, tooling and sources stay out.
+#
+# On a commit tagged vX.Y.Z, as when /code:release runs it, it first checks
+# that the plugin header says version X.Y.Z and that the working tree is
+# clean, and runs the quality gates, `composer gate`. A failure stops the
+# release before its tag leaves the machine. On any other commit it only
+# builds, to inspect the package or to install it in the end-to-end suite.
+#
+# Usage: bin/build-release-assets
+#
+# Writes release-assets/kntnt-engagement-metrics-wp.zip, whose one top
+# directory is kntnt-engagement-metrics-wp/, and prints its path; everything
+# else goes to stderr. The name carries no version: the updater finds the zip
+# by its content type, and a fixed name keeps the README's download link
+# stable.
+#
+# Exit codes: 0 on success, 1 on a failure.
+#
+# Requires: GNU Bash 5+, git and zip; on a tagged commit also composer.
+
+set -euo pipefail
+
+readonly slug='kntnt-engagement-metrics-wp'
+
+plugin_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly plugin_dir
+
+# The directory the files are staged in, removed on exit. Global, since the
+# trap runs after main() has returned.
+staging=''
+
+# Prints an error and exits.
+die() {
+	echo "build-release-assets: $1" >&2
+	exit 1
+}
+
+# On a commit tagged as a release, checks that the zip will be that release
+# and that it passes the quality gates.
+check_release() {
+	local tag version
+	tag="$(git -C "$plugin_dir" describe --exact-match --tags --match 'v[0-9]*' HEAD 2>/dev/null)" || return 0
+
+	# The header is what WordPress, and so the updater, reads the version
+	# from.
+	version="$(sed -nE 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*([^[:space:]]+).*/\1/p' "$plugin_dir/$slug.php" | head -n 1)"
+	[[ "v$version" == "$tag" ]] || die "HEAD is tagged $tag, but $slug.php says version $version"
+
+	# The zip is built from the working tree, so it is the tagged commit
+	# only when the tree is clean.
+	[[ -z "$(git -C "$plugin_dir" status --porcelain)" ]] || die "the working tree has changes, so the zip would not be $tag"
+
+	echo "Running the quality gates for $tag" >&2
+	[[ -x "$plugin_dir/vendor/bin/phpunit" ]] || die "the quality gates need 'composer install' first"
+	(cd "$plugin_dir" && composer gate >&2) || die "the quality gates failed"
+}
+
+main() {
+	check_release
+
+	local out_dir="$plugin_dir/release-assets"
+	local out="$out_dir/$slug.zip"
+	staging="$(mktemp -d)"
+	trap 'rm -rf "$staging"' EXIT
+
+	# Stage the runtime files under the plugin's directory name.
+	local target="$staging/$slug"
+	mkdir -p "$target/languages"
+	cp "$plugin_dir/$slug.php" "$plugin_dir/autoloader.php" "$plugin_dir/uninstall.php" "$plugin_dir/README.md" "$plugin_dir/LICENSE" "$target/"
+	cp -R "$plugin_dir/classes" "$plugin_dir/js" "$target/"
+	local file
+	shopt -s nullglob
+	for file in "$plugin_dir"/languages/*.mo "$plugin_dir"/languages/*.l10n.php; do
+		cp "$file" "$target/languages/"
+	done
+
+	# Zip it afresh, since zip adds to an archive that exists, and without
+	# macOS's extra attributes.
+	mkdir -p "$out_dir"
+	rm -f "$out"
+	(cd "$staging" && zip -X -r -q "$out" "$slug")
+
+	echo "$out"
+}
+
+main "$@"

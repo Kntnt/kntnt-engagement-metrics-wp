@@ -7,9 +7,9 @@
 #            WordPress on PHP 8.4, LiteSpeed Cache installed but inactive,
 #            the suite's mu-plugin and content. It is made in the directory
 #            $E2E_SITE_HOME, by default $TMPDIR.
-#   install  Builds the plugin's zip with bin/build-zip and installs it in the
-#            site, replacing the one there. The suite runs this first, so it
-#            always tests the working tree.
+#   install  Builds the plugin's zip with bin/build-release-assets and
+#            installs it in the site, replacing the one there. The suite runs
+#            this first, so it always tests the working tree.
 #   destroy  Deletes the DDEV project and its directory.
 #
 # The site is the DDEV project kntnt-em-wp-e2e. No other DDEV project is
@@ -61,7 +61,7 @@ create() {
 install() {
 	local dir zip status=0
 	dir="$(site_dir)"
-	zip="$("$repo_dir/bin/build-zip")"
+	zip="$("$repo_dir/bin/build-release-assets")"
 
 	# The zip must be inside the project to be seen in the container; it is
 	# removed again whether the installation succeeds or not.

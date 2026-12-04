@@ -7,8 +7,9 @@
 /test/e2e/results/
 /test/e2e/report/
 
-# The installable zip, made by bin/build-zip.
-/build/
+# The installable zip, made by bin/build-release-assets, which /code:release
+# attaches to the GitHub release.
+/release-assets/
 
 # PHPUnit's cache.
 /.phpunit.cache/
