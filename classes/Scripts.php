@@ -18,8 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Enqueues the core and the Matomo add-on.
  *
- * Each handle is also its file's name in `js/`, and gives its tag the id
- * `<handle>-js`.
+ * Each handle is also its file's name in the build's directory under `js/`,
+ * and gives its tag the id `<handle>-js`.
  *
  * @since 0.1.0
  */
@@ -55,6 +55,11 @@ final readonly class Scripts {
 	 * Deferred, because the core starts once the document has been parsed
 	 * anyway; in the head, so the browser fetches them early.
 	 *
+	 * The build's directory in the address, not a query string, makes a
+	 * browser fetch the files anew after an update: optimisation plugins and
+	 * CDNs drop or ignore query strings, so the version is `null`, which
+	 * prints none.
+	 *
 	 * @since 0.1.0
 	 */
 	public function enqueue(): void {
@@ -63,12 +68,13 @@ final readonly class Scripts {
 			return;
 		}
 
+		$build = Library::version();
 		foreach ( [ self::CORE, self::MATOMO ] as $handle ) {
 			wp_enqueue_script(
 				$handle,
-				plugins_url( "js/{$handle}.min.js", $this->plugin_file ),
+				plugins_url( "js/{$build}/{$handle}.min.js", $this->plugin_file ),
 				[],
-				Library::version(),
+				null, // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- the build's directory in the address versions the files.
 				[
 					'strategy' => 'defer',
 					'in_footer' => false,

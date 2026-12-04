@@ -17,8 +17,15 @@ export const option = 'kntnt_engagement_metrics_wp'
 export const core = '#kntnt-engagement-metrics-js'
 export const matomo = '#kntnt-engagement-metrics-matomo-js'
 
-/** Where the bundled files are served from. */
-export const jsPath = '/wp-content/plugins/kntnt-engagement-metrics-wp/js/'
+/**
+ * The address a tag loads a bundled file from, as a pattern: in a build's
+ * directory under the plugin's `js/`, and with no query string, which
+ * optimisation plugins and CDNs drop. That the directory is the build's,
+ * `Library::version()`, the unit tests check.
+ */
+export function scriptSrc(file: string): RegExp {
+  return new RegExp(`/wp-content/plugins/kntnt-engagement-metrics-wp/js/[^/?#]+/${file.replaceAll('.', '\\.')}$`)
+}
 
 interface Site {
   /** The site's address, such as https://kntnt-em-wp-e2e.ddev.site. */

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
-# Copies the built script-tag files of Kntnt Engagement Metrics into js/ and
-# records the library's version and commit, which the tags carry for cache
-# busting and the settings page and README.md show.
+# Copies the built script-tag files of Kntnt Engagement Metrics into a
+# directory of js/ named after the build, which the tags' addresses carry so
+# that browsers fetch the new files after an update, and records the
+# library's version and commit, which the settings page and README.md show.
 #
 # Usage: bin/update-library <library-checkout>
 #
@@ -11,11 +12,13 @@
 #                       to a tracked file, so that the files are those of the
 #                       commit recorded.
 #
-# It copies packages/core/dist/kntnt-engagement-metrics.min.js,
-# packages/matomo/dist/kntnt-engagement-metrics-matomo.min.js and the
-# library's MIT licence, LICENSE, which must stay with them, to js/. It writes
-# the version of packages/core/package.json and the checkout's commit into
-# classes/Library.php and README.md.
+# It copies packages/core/dist/kntnt-engagement-metrics.min.js and
+# packages/matomo/dist/kntnt-engagement-metrics-matomo.min.js to
+# js/<version>-<short commit>/, removes the directory of the build it
+# replaces, and copies the library's MIT licence, LICENSE, which must stay with
+# them, to js/LICENSE. It writes the version of packages/core/package.json and
+# the checkout's commit into classes/Library.php, whose Library::version()
+# names the directory, and README.md.
 #
 # Exit codes: 0 on success, 1 on a failure, 2 on wrong usage.
 #
@@ -29,12 +32,15 @@ export GIT_OPTIONAL_LOCKS=0
 plugin_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly plugin_dir
 
-# The files to copy, relative to the checkout, by their name in js/.
+# The script-tag files, relative to the checkout, by their name in the
+# build's directory.
 declare -rA files=(
 	[kntnt-engagement-metrics.min.js]=packages/core/dist/kntnt-engagement-metrics.min.js
 	[kntnt-engagement-metrics-matomo.min.js]=packages/matomo/dist/kntnt-engagement-metrics-matomo.min.js
-	[LICENSE]=LICENSE
 )
+
+# The library's licence, relative to the checkout; it goes to js/LICENSE.
+readonly licence=LICENSE
 
 # Prints an error and exits.
 die() {
@@ -66,9 +72,9 @@ main() {
 
 	# The checkout must hold the built files, and nothing uncommitted that
 	# they could have been built from.
-	local name
-	for name in "${!files[@]}"; do
-		[[ -f "$checkout/${files[$name]}" ]] || die "missing $checkout/${files[$name]}; run 'bun install && bun run build' there first"
+	local source
+	for source in "${files[@]}" "$licence"; do
+		[[ -f "$checkout/$source" ]] || die "missing $checkout/$source; run 'bun install && bun run build' there first"
 	done
 	git -C "$checkout" rev-parse --git-dir >/dev/null 2>&1 || die "$checkout is not a git checkout"
 	[[ -z "$(git -C "$checkout" status --porcelain --untracked-files=no)" ]] || die "$checkout has uncommitted changes; the files would not match its commit"
@@ -78,13 +84,26 @@ main() {
 	commit="$(git -C "$checkout" rev-parse HEAD)"
 	[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || die "unexpected version '$version'"
 
+	# Copy the files into the build's directory, named as Library::version()
+	# names it.
+	local build="$version-${commit:0:7}" name
+	mkdir -p "$plugin_dir/js/$build"
 	for name in "${!files[@]}"; do
-		cp "$checkout/${files[$name]}" "$plugin_dir/js/$name"
+		cp "$checkout/${files[$name]}" "$plugin_dir/js/$build/$name"
 	done
+	cp "$checkout/$licence" "$plugin_dir/js/LICENSE"
 
+	# Record the build where the tags and the docs read it.
 	replace_line "$plugin_dir/classes/Library.php" '^	public const string VERSION = ' "	public const string VERSION = '$version';"
 	replace_line "$plugin_dir/classes/Library.php" '^	public const string COMMIT = ' "	public const string COMMIT = '$commit';"
 	replace_line "$plugin_dir/README.md" '^The bundled files are version ' "The bundled files are version $version, built from commit [\`${commit:0:7}\`](https://github.com/Kntnt/kntnt-engagement-metrics/commit/$commit)."
+
+	# Remove the build this one replaces, whatever its name, only now that
+	# nothing names it, so that a failure above leaves the old one working.
+	local dir
+	for dir in "$plugin_dir"/js/*/; do
+		[[ "${dir%/}" == "$plugin_dir/js/$build" ]] || rm -r "${dir%/}"
+	done
 
 	echo "Bundled Kntnt Engagement Metrics $version at ${commit:0:7}."
 }

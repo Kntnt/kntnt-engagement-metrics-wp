@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The script tags load the library from a directory named after its build, such as `js/2.0.0-10780f2/`, instead of carrying the build in a `?ver=` query string. An optimisation plugin or a CDN that drops query strings, such as LiteSpeed Cache with *Remove Query Strings* on, can no longer leave browsers running the old library after an update. A page cached before an update points at the previous build's files, which the update removes, so its views are not measured until the page cache is renewed.
+
 ## [0.2.0] – 2026-12-04
 
 ### Added

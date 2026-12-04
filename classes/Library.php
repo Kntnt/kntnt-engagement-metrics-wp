@@ -16,8 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Names the build of the library in `js/`. `bin/update-library` copies the
- * files there and rewrites both constants; never edit them by hand.
+ * Names the build of the library, whose files are in `js/<version()>/`.
+ * `bin/update-library` copies the files there and rewrites both constants;
+ * never edit them by hand.
  *
  * @since 0.1.0
  */
@@ -38,7 +39,9 @@ final class Library {
 	public const string COMMIT = '10780f247e1185d9f9b6350b49f7731c94a3d824';
 
 	/**
-	 * Gives the version the script tags carry for cache busting.
+	 * Gives the build's name: the directory in `js/` that holds its files,
+	 * and so a part of the script tags' addresses, which changes with every
+	 * build so that browsers fetch the new files after an update.
 	 *
 	 * The commit is part of it, because files built between two releases
 	 * share the version of the earlier one.

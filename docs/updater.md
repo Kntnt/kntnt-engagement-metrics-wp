@@ -35,7 +35,7 @@ Tests, tooling, sources and documents for developers stay out, and the plugin ne
 
 **The name carries no version.** The tag in the release's download address already does, the updater finds the zip by its content type, and a fixed name keeps the README's link to the latest release working. **A release without the zip offers nothing:** the updater sees no package to install, even though a newer tag exists.
 
-The script only builds; it never uploads. On a commit tagged `vX.Y.Z` it first checks that the header says version `X.Y.Z` and that the working tree is clean, since the zip is built from the working tree, and it runs `composer gate`. A failure stops it with a message on stderr and exit code 1. On any other commit it only builds, for inspecting the package or for the end-to-end suite, which installs the zip it builds.
+The script only builds; it never uploads. On a commit tagged `vX.Y.Z` it first checks that the header says version `X.Y.Z` and that the working tree is clean, since the zip is built from the working tree, and it runs `composer gate`. On any other commit it skips these checks, for inspecting the package or for the end-to-end suite, which installs the zip it builds. On every commit it checks that `js/` holds the library's licence and one build's directory with both files, and no other entry, so that neither a replaced build nor a stray copy ships. A failure stops it with a message on stderr and exit code 1.
 
 ## Cutting a release
 

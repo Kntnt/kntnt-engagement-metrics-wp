@@ -8,13 +8,15 @@
 # The zip holds only the files a site runs: the main plugin file, the
 # autoloader, uninstall.php, the classes, the bundled library with its
 # licence, the compiled translations, the README and the plugin's licence.
-# Tests, tooling and sources stay out.
+# Tests, tooling and sources stay out. The library must be one build: js/
+# holds its licence and one directory with its two files, and no other entry.
 #
 # On a commit tagged vX.Y.Z, as when /code:release runs it, it first checks
 # that the plugin header says version X.Y.Z and that the working tree is
 # clean, and runs the quality gates, `composer gate`. A failure stops the
-# release before its tag leaves the machine. On any other commit it only
-# builds, to inspect the package or to install it in the end-to-end suite.
+# release before its tag leaves the machine. On any other commit it skips
+# these checks, to inspect the package or to install it in the end-to-end
+# suite. On every commit it checks the library's files in js/.
 #
 # Usage: bin/build-release-assets
 #
@@ -65,6 +67,26 @@ check_release() {
 	(cd "$plugin_dir" && composer gate >&2) || die "the quality gates failed"
 }
 
+# Checks that the staged js/ holds the library's licence and one build's
+# directory with both files, and no other visible entry. The unit tests check
+# that the script tags load from that directory; this keeps a copy at the
+# flat path the tags used before, or a replaced build, out of the zip.
+#
+# Arguments: the staged js/. Expects nullglob.
+check_library() {
+	local js="$1"
+
+	# Only the licence and one directory.
+	local entries=("$js"/*) builds=("$js"/*/)
+	[[ "${#entries[@]}" -eq 2 && -f "$js/LICENSE" && "${#builds[@]}" -eq 1 ]] || die "js/ must hold LICENSE and one build's directory, and nothing else; run bin/update-library"
+
+	# Both files in it.
+	local file
+	for file in kntnt-engagement-metrics.min.js kntnt-engagement-metrics-matomo.min.js; do
+		[[ -f "${builds[0]}$file" ]] || die "js/${builds[0]#"$js/"}$file is missing; run bin/update-library"
+	done
+}
+
 main() {
 	check_release
 
@@ -83,6 +105,9 @@ main() {
 	for file in "$plugin_dir"/languages/*.mo "$plugin_dir"/languages/*.l10n.php; do
 		cp "$file" "$target/languages/"
 	done
+
+	# The library must be one build, complete, for the tags to find it.
+	check_library "$target/js"
 
 	# Zip it afresh, since zip adds to an archive that exists, and without
 	# macOS's extra attributes.

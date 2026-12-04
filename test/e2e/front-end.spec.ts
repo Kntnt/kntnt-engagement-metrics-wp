@@ -1,4 +1,4 @@
-import { core, expect, isRunning, jsPath, logIn, matomo, resetSite, saveSettings, test, users } from './helpers.ts'
+import { core, expect, isRunning, logIn, matomo, resetSite, saveSettings, scriptSrc, test, users } from './helpers.ts'
 
 // Which requests get the two script tags, and what the core's tag carries.
 
@@ -6,19 +6,26 @@ test.afterEach(() => resetSite())
 
 test('a logged-out visitor on a post gets both tags, deferred, with the settings, and the measurer runs', async ({ page, blocked }) => {
   saveSettings({ root: '.wp-block-post-content', exclude: '.wp-block-heading', reading_speed: 1000, post_types: ['post', 'page'] })
+
+  // Listen for both files before the page asks for them.
+  const files = ['kntnt-engagement-metrics.min.js', 'kntnt-engagement-metrics-matomo.min.js']
+  const responses = files.map((file) => page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(`/${file}`)))
   await page.goto('/e2e-article/')
 
   const coreTag = page.locator(`head script${core}`)
-  await expect(coreTag).toHaveAttribute('src', new RegExp(`${jsPath}kntnt-engagement-metrics\\.min\\.js\\?ver=`))
+  await expect(coreTag).toHaveAttribute('src', scriptSrc('kntnt-engagement-metrics.min.js'))
   await expect(coreTag).toHaveAttribute('defer', '')
   await expect(coreTag).toHaveAttribute('data-root', '.wp-block-post-content')
   await expect(coreTag).toHaveAttribute('data-exclude', '.wp-block-heading')
   await expect(coreTag).toHaveAttribute('data-reading-speed', '1000')
 
   const matomoTag = page.locator(`head script${matomo}`)
-  await expect(matomoTag).toHaveAttribute('src', new RegExp(`${jsPath}kntnt-engagement-metrics-matomo\\.min\\.js\\?ver=`))
+  await expect(matomoTag).toHaveAttribute('src', scriptSrc('kntnt-engagement-metrics-matomo.min.js'))
   await expect(matomoTag).toHaveAttribute('defer', '')
   await expect(matomoTag).not.toHaveAttribute('data-root')
+
+  // The browser loads both files from those addresses.
+  for (const response of await Promise.all(responses)) expect(response.status()).toBe(200)
 
   expect(await isRunning(page)).toBe(true)
   expect(blocked).toEqual([])

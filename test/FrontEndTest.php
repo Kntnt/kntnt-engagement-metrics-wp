@@ -8,6 +8,7 @@
 
 declare( strict_types = 1 );
 
+use Kntnt\Engagement_Metrics_WP\Library;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -15,7 +16,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class FrontEndTest extends TestCase {
 
-	private const string JS = 'https://example.test/wp-content/plugins/kntnt-engagement-metrics-wp/js/';
+	private const string PLUGIN_URL = 'https://example.test/wp-content/plugins/kntnt-engagement-metrics-wp/';
 
 	/**
 	 * Runs a request through the plugin.
@@ -38,10 +39,16 @@ final class FrontEndTest extends TestCase {
 	public function test_a_visitor_on_a_post_gets_the_core_and_the_matomo_add_on_deferred(): void {
 		$tags = $this->request();
 		$this->assertSame( [ 'kntnt-engagement-metrics', 'kntnt-engagement-metrics-matomo' ], array_keys( $tags ) );
-		$this->assertStringStartsWith( self::JS . 'kntnt-engagement-metrics.min.js?ver=', $tags['kntnt-engagement-metrics']['src'] );
-		$this->assertStringStartsWith( self::JS . 'kntnt-engagement-metrics-matomo.min.js?ver=', $tags['kntnt-engagement-metrics-matomo']['src'] );
 		$this->assertTrue( $tags['kntnt-engagement-metrics']['defer'] );
 		$this->assertTrue( $tags['kntnt-engagement-metrics-matomo']['defer'] );
+	}
+
+	public function test_each_tag_loads_a_shipped_file_from_the_builds_directory_without_a_query_string(): void {
+		foreach ( $this->request() as $handle => $tag ) {
+			$path = 'js/' . Library::version() . "/{$handle}.min.js";
+			$this->assertSame( self::PLUGIN_URL . $path, $tag['src'] );
+			$this->assertFileExists( dirname( __DIR__ ) . "/{$path}" );
+		}
 	}
 
 	public function test_a_logged_in_visitor_gets_no_tags(): void {
@@ -139,7 +146,7 @@ final class FrontEndTest extends TestCase {
 		kntnt_em_test_boot();
 		do_action( 'wp_enqueue_scripts' );
 		$core = kntnt_em_test_script_tags()['kntnt-engagement-metrics'];
-		$this->assertStringStartsWith( self::JS, $core['src'] );
+		$this->assertStringStartsWith( self::PLUGIN_URL . 'js/', $core['src'] );
 		$this->assertArrayNotHasKey( 'onload', $core );
 		$this->assertSame( 'manual', $core['data-start'] );
 	}

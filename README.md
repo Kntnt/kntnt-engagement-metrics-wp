@@ -92,8 +92,6 @@ The core reads its settings from its own script tag while it runs, through `docu
 
 Another plugin that optimises scripts, such as Autoptimize, or a service such as Cloudflare's Rocket Loader, needs the two files, `kntnt-engagement-metrics.min.js` and `kntnt-engagement-metrics-matomo.min.js`, excluded by hand.
 
-LiteSpeed Cache's *Remove Query Strings* also removes the `?ver=` the tags carry for cache busting, so after an update of the plugin, browsers may run the old library until their cached copy expires.
-
 ### Privacy
 
 The plugin adds two scripts to the head of the measured pages, both with `defer` and both loaded from your own site: the core, `kntnt-engagement-metrics.min.js`, which measures, and the Matomo add-on, `kntnt-engagement-metrics-matomo.min.js`, which passes the core's reports to Matomo. The core sends nothing anywhere, sets no cookie and stores nothing in the browser. The add-on uses the Matomo on the page, sends only after Matomo has loaded and applied its settings, and never calls a consent function. If the visitor's consent keeps Matomo from loading, the events wait and are dropped when the visitor leaves. A consent tool such as Real Cookie Banner therefore needs no rule for the two files; its rule for Matomo decides what reaches Matomo.
@@ -186,7 +184,7 @@ The bundled library is committed in `js/`, so there is nothing to compile.
 bin/build-release-assets
 ```
 
-This writes `release-assets/kntnt-engagement-metrics-wp.zip`, with only the files a site runs, under one top directory, `kntnt-engagement-metrics-wp/`. It only builds; it never uploads, so it is safe to run to inspect the package. On a commit tagged `vX.Y.Z` it also checks that the plugin header says version `X.Y.Z` and that the working tree is clean, and runs the quality gates. The name carries no version: the updater finds the zip in a release by its content type, and a fixed name keeps the download link under *Installation* stable.
+This writes `release-assets/kntnt-engagement-metrics-wp.zip`, with only the files a site runs, under one top directory, `kntnt-engagement-metrics-wp/`. It only builds; it never uploads, so it is safe to run to inspect the package. It checks that `js/` holds the bundled library's licence and a single build. On a commit tagged `vX.Y.Z` it also checks that the plugin header says version `X.Y.Z` and that the working tree is clean, and runs the quality gates. The name carries no version: the updater finds the zip in a release by its content type, and a fixed name keeps the download link under *Installation* stable.
 
 Releases are made with `/code:release`, which runs this script and attaches the zip to the GitHub release. [`docs/updater.md`](docs/updater.md) describes the release and how sites receive it.
 
@@ -216,7 +214,7 @@ The admin is translated into Swedish. After changing a translatable string, run 
 
 The bundled files are version 2.0.0, built from commit [`10780f2`](https://github.com/Kntnt/kntnt-engagement-metrics/commit/10780f247e1185d9f9b6350b49f7731c94a3d824).
 
-The files are in `js/`, with the library's MIT licence in `js/LICENSE`, which must stay with them. The version and commit are also in `classes/Library.php`, where the script tags take them for cache busting, and on the settings page.
+The files are in a directory named after the build, `js/<version>-<short commit>/`, with the library's MIT licence in `js/LICENSE`, which must stay with them. The directory is part of the script tags' addresses, so a new build gets new addresses and browsers fetch its files, even where an optimisation plugin or a CDN drops query strings. The version and commit are also in `classes/Library.php`, whose `Library::version()` names the directory, and on the settings page.
 
 To update them, build the library at its release tag in a clone of it, then copy the files from there:
 
@@ -227,7 +225,7 @@ cd ../kntnt-engagement-metrics-wp
 bin/update-library ../kntnt-engagement-metrics
 ```
 
-`bin/update-library` refuses a checkout with uncommitted changes to tracked files, since the files would not match the commit it records. Check that the copied files have the hashes in the `SRI.txt` of the library's release, then commit the changed files in `js/`, `classes/Library.php` and this README.
+`bin/update-library` refuses a checkout with uncommitted changes to tracked files, since the files would not match the commit it records. Check that the copied files have the hashes in the `SRI.txt` of the library's release, then commit the changes in `js/`, where the new build's directory replaces the old one, `classes/Library.php` and this README.
 
 Copying the files from a GitHub release of the library, instead of from a build, is not supported yet.
 
