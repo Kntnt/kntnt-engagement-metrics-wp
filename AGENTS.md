@@ -19,4 +19,6 @@
 - `agents.d/coding-standard/wordpress.md` — read before WordPress plugin code
 - `agents.d/coding-standard/bash.md` — read before Bash
 - `agents.d/deviations.md` — read before `phpcs`/`phpcbf`, or 'fixing' style, naming or test tooling
-- `README.md`, *Development* and *The bundled library* — read when testing, building the zip, translating, or updating the bundled library
+- `agents.d/releasing.md` — read before a release, or before changing `bin/build-release-assets`, the updater or the header's `Version`, `Plugin URI` or `Update URI`
+- `docs/updater.md` — read when changing how the plugin updates itself or is released
+- `README.md`, *Development* — read when testing, building the zip, translating, or updating the bundled library
