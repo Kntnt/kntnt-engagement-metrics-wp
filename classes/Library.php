@@ -28,14 +28,14 @@ final class Library {
 	 *
 	 * @since 0.1.0
 	 */
-	public const string VERSION = '1.0.1';
+	public const string VERSION = '2.0.0';
 
 	/**
 	 * The commit of the library's repository the files were built from.
 	 *
 	 * @since 0.1.0
 	 */
-	public const string COMMIT = '24c54e7dcc954e3979122895717bcd2134aa0c77';
+	public const string COMMIT = '10780f247e1185d9f9b6350b49f7731c94a3d824';
 
 	/**
 	 * Gives the version the script tags carry for cache busting.

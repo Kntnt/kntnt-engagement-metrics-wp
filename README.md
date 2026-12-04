@@ -108,7 +108,7 @@ LiteSpeed Cache's *Remove Query Strings* also removes the `?ver=` the tags carry
 
 ## The bundled library
 
-The bundled files are version 1.0.1, built from commit [`24c54e7`](https://github.com/Kntnt/kntnt-engagement-metrics/commit/24c54e7dcc954e3979122895717bcd2134aa0c77).
+The bundled files are version 2.0.0, built from commit [`10780f2`](https://github.com/Kntnt/kntnt-engagement-metrics/commit/10780f247e1185d9f9b6350b49f7731c94a3d824).
 
 The files are in `js/`, with the library's MIT licence in `js/LICENSE`, which must stay with them. The version and commit are also in `classes/Library.php`, where the script tags take them for cache busting, and on the settings page.
 
