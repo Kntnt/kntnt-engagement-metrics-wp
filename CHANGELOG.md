@@ -10,12 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Updates from the plugin's GitHub releases. WordPress offers a newer version on its Updates page, as for a plugin from the directory, and *View version details* shows its changes. Deleting the plugin also removes the cached answer from GitHub.
-- On a PHP older than 8.3, the plugin deactivates itself and says why in the admin, instead of failing to load.
+- On a PHP older than 8.4, the plugin deactivates itself and says why in the admin, instead of failing to load.
 - The constant `KNTNT_ENGAGEMENT_METRICS_WP_LOG_LEVEL`, for how much the plugin writes to PHP's error log.
 - `CONTRIBUTING.md`, on how to set up the plugin for development and contribute a change.
 
 ### Changed
 
+- The plugin requires PHP 8.4 or later, up from 8.3.
 - The installable zip is attached to each GitHub release, and the README links to the latest. Developers build it with `bin/build-release-assets`, which replaces `bin/build-zip` and writes to `release-assets/`.
 - The zip includes the README.
 - The README is written for three readers: those who read the reports in Matomo, those who install and configure the plugin, and those who develop it.

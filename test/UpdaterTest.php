@@ -73,7 +73,7 @@ final class UpdaterTest extends TestCase {
 		$this->assertSame( '9.0.0', $update->new_version );
 		$this->assertSame( self::ZIP, $update->package );
 		$this->assertSame( '6.4', $update->requires );
-		$this->assertSame( '8.3', $update->requires_php );
+		$this->assertSame( '8.4', $update->requires_php );
 		$this->assertSame( [ self::LATEST ], $GLOBALS['kntnt_em_test']['requests'] );
 	}
 

@@ -5,7 +5,7 @@
  * Description:       Estimates how long visitors actually read a page's text, and how much of it, and reports it to the site's Matomo.
  * Version:           0.1.0
  * Requires at least: 6.4
- * Requires PHP:      8.3
+ * Requires PHP:      8.4
  * Author:            Kntnt
  * Author URI:        https://www.kntnt.se/
  * License:           GPL-3.0-or-later
@@ -35,12 +35,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 0.2.0
  *
- * @return bool True when PHP is 8.3 or later.
+ * @return bool True when PHP is 8.4 or later.
  */
 function kntnt_engagement_metrics_wp_php_version_check(): bool {
 
 	// Nothing to do when the runtime meets the requirement.
-	if ( version_compare( PHP_VERSION, '8.3', '>=' ) ) {
+	if ( version_compare( PHP_VERSION, '8.4', '>=' ) ) {
 		return true;
 	}
 
@@ -54,7 +54,7 @@ function kntnt_engagement_metrics_wp_php_version_check(): bool {
 			load_plugin_textdomain( 'kntnt-engagement-metrics-wp', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
 			/* translators: 1: required PHP version, 2: the server's PHP version */
 			$template = esc_html__( 'Kntnt Engagement Metrics needs PHP %1$s or later, but the server runs %2$s. The plugin has been deactivated.', 'kntnt-engagement-metrics-wp' );
-			$message = sprintf( $template, '8.3', PHP_VERSION );
+			$message = sprintf( $template, '8.4', PHP_VERSION );
 			// Escaped by esc_html__() above.
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<div class="notice notice-error"><p>' . $message . '</p></div>';

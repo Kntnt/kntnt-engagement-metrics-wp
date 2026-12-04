@@ -10,6 +10,7 @@
 - `js/` is a verbatim copy of the library's build. Never edit it; run `bin/update-library`.
 - The core reads its settings from its own tag through `document.currentScript`: keep it a separate, classic `<script src>` with its `data-` attributes, out of every optimisation plugin (`classes/Optimizer_Exclusions.php`).
 - `autoloader.php` stays hand-written. No runtime deps; `vendor/` and `node_modules/` are dev-only and unshipped → `vendor/autoload.php` is fatal on a normal install.
+- PHP floor is 8.4 (header, `composer.json`, `phpVersion` in `phpstan.neon.dist`, the guard in the main file), not 8.5, which WordPress also supports: the first client's site runs 8.4. Use every PHP 8.4 construct the tools accept; raise the floor only with the maintainer.
 - The e2e suite owns only the DDEV project `kntnt-em-wp-e2e`. Never start, stop or change another: on the maintainer's machine one is a copy of a client's production site whose mail and CRM plugins can send real email.
 
 ## References

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: Kntnt <info@kntnt.se>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-04T14:08:10+00:00\n"
+"POT-Creation-Date: 2026-12-04T14:27:10+00:00\n"
 "Project-Id-Version: Kntnt Engagement Metrics 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "X-Domain: kntnt-engagement-metrics-wp\n"
@@ -91,7 +91,7 @@ msgid "Singular views of the ticked post types are measured."
 msgstr ""
 
 #. translators: 1: required PHP version, 2: the server's PHP version
-#: kntnt-engagement-metrics-wp.php:54
+#: kntnt-engagement-metrics-wp.php:56
 #, php-format
 msgid "Kntnt Engagement Metrics needs PHP %1$s or later, but the server runs %2$s. The plugin has been deactivated."
 msgstr ""

@@ -19,11 +19,11 @@ composer install   # PHP_CodeSniffer, PHPStan, PHPUnit and WP-CLI's i18n command
 npm ci             # Playwright, for the end-to-end suite
 ```
 
-The plugin requires **PHP 8.3+** and **WordPress 6.4+**. It has no build step: the PHP runs as written, and the bundled library in `js/` is committed as the library's own build.
+The plugin requires **PHP 8.4+** and **WordPress 6.4+**. It has no build step: the PHP runs as written, and the bundled library in `js/` is committed as the library's own build.
 
 ## Quality gates
 
-Every change must pass the gates CI runs, on PHP 8.3 and 8.4. Run them before you open a pull request:
+Every change must pass the gates CI runs, on PHP 8.4 and 8.5. Run them before you open a pull request:
 
 ```bash
 composer gate      # PHPCS, PHPStan at level max, and the unit tests
@@ -64,7 +64,7 @@ The updater is not tested against the live GitHub, and the plugin is not tested 
 
 1. Branch from `main`, and keep each pull request to a single concern.
 2. Make sure the quality gates pass locally.
-3. Open the pull request against `main`. CI runs `composer gate` on PHP 8.3 and 8.4, and both must be green.
+3. Open the pull request against `main`. CI runs `composer gate` on PHP 8.4 and 8.5, and both must be green.
 4. Describe what changed and why, and link any related issue.
 
 Releases are made by the maintainer; [`docs/updater.md`](docs/updater.md) describes how.

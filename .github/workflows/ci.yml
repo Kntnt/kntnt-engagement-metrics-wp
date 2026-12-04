@@ -2,7 +2,7 @@ name: CI
 
 # The quality gates on every push to main and every pull request: PHPCS,
 # PHPStan and the unit tests, on the lowest PHP the plugin supports and the
-# newest. The end-to-end suite needs DDEV and runs locally (README.md,
+# newest that WordPress supports. The end-to-end suite needs DDEV and runs locally (README.md,
 # Development). Releases are made with /code:release, which runs the same
 # gates through bin/build-release-assets before the tag leaves the machine.
 
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php: ['8.3', '8.4']
+        php: ['8.4', '8.5']
 
     steps:
       - name: Checkout

@@ -2,7 +2,7 @@
 
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![WordPress](https://img.shields.io/badge/WordPress-6.4%2B-21759b.svg)](https://wordpress.org/)
-[![PHP](https://img.shields.io/badge/PHP-8.3%2B-777bb4.svg)](https://www.php.net/)
+[![PHP](https://img.shields.io/badge/PHP-8.4%2B-777bb4.svg)](https://www.php.net/)
 [![Release](https://img.shields.io/github/v/release/Kntnt/kntnt-engagement-metrics-wp?sort=semver)](https://github.com/Kntnt/kntnt-engagement-metrics-wp/releases/latest)
 
 A WordPress plugin that shows which articles your visitors actually read. It puts [Kntnt Engagement Metrics](https://github.com/Kntnt/kntnt-engagement-metrics) on your site and sends the Matomo you already use how long each visitor read, how much of the text, and how far down they scrolled. The scripts are bundled with the plugin, it sets no cookie of its own, and on most themes it works without any settings.
@@ -39,7 +39,7 @@ The library treats the middle of the window as where reading happens. Text there
 ## Requirements
 
 - **WordPress** 6.4 or later. Since 6.4, every script tag WordPress prints passes through the filter that gives the core's tag its `data-` attributes.
-- **PHP** 8.3 or later. On an older PHP the plugin deactivates itself and says why in the admin.
+- **PHP** 8.4 or later. On an older PHP the plugin deactivates itself and says why in the admin.
 - **Matomo's tracking code** on the site, from Matomo's own snippet or from a Matomo Tag Manager container whose Matomo configuration registers a default tracker.
 
 The plugin is not in the WordPress.org directory. It is distributed through its GitHub releases and updates itself from there.
@@ -196,7 +196,7 @@ Releases are made with `/code:release`, which runs this script and attaches the 
 composer gate      # phpcs, phpstan at level max, and the unit tests
 ```
 
-The unit tests run without WordPress: `test/bootstrap.php` stands in for the little of it they reach. CI runs the same gates on PHP 8.3 and 8.4 on every push to `main` and every pull request.
+The unit tests run without WordPress: `test/bootstrap.php` stands in for the little of it they reach. CI runs the same gates on PHP 8.4 and 8.5 on every push to `main` and every pull request.
 
 The end-to-end suite runs Playwright against a throwaway WordPress site on PHP 8.4, made with [mkwp](https://github.com/Kntnt/mkwp) and DDEV, with LiteSpeed Cache installed. It needs a running Docker provider, DDEV and mkwp.
 
