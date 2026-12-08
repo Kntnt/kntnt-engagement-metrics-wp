@@ -29,14 +29,14 @@ final class Library {
 	 *
 	 * @since 0.1.0
 	 */
-	public const string VERSION = '2.0.0';
+	public const string VERSION = '2.1.0';
 
 	/**
 	 * The commit of the library's repository the files were built from.
 	 *
 	 * @since 0.1.0
 	 */
-	public const string COMMIT = '10780f247e1185d9f9b6350b49f7731c94a3d824';
+	public const string COMMIT = '67d65bc4a1d4cb6032488b4d1229764803d1aa92';
 
 	/**
 	 * Gives the build's name: the directory in `js/` that holds its files,

@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Kntnt <info@kntnt.se>\n"
 "Last-Translator: Kntnt <info@kntnt.se>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04T14:27:10+00:00\n"
+"PO-Revision-Date: 2026-12-08T07:55:34+00:00\n"
 "POT-Creation-Date: 2026-12-04T00:27:31+01:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: Kntnt Engagement Metrics 0.1.0\n"
@@ -79,8 +79,8 @@ msgid "A CSS selector for the part of the page that holds the text. Empty means 
 msgstr "En CSS-väljare för den del av sidan som innehåller texten. Tomt betyder det första <article>, annars det första <main>, annars hela sidan. Om temat varken har <article> eller <main> måste den anges, annars mäts menyer, sidofält och sidfötter som text."
 
 #: classes/Settings_Page.php:162
-msgid "A CSS selector for text inside the text root that is not measured, such as related posts or comments. Empty means none."
-msgstr "En CSS-väljare för text inom textroten som inte ska mätas, till exempel relaterade inlägg eller kommentarer. Tomt betyder ingen."
+msgid "A CSS selector for text inside the text root that is not measured, such as related posts or comments. Empty means the library's default, table, nav, form, which leaves out tables, navigation and forms. A selector of your own replaces it, so add table, nav, form to it to keep them left out."
+msgstr "En CSS-väljare för text inom textroten som inte ska mätas, till exempel relaterade inlägg eller kommentarer. Tomt betyder bibliotekets standardvärde, table, nav, form, som utelämnar tabeller, navigering och formulär. En egen väljare ersätter det, så lägg till table, nav, form i den för att fortsätta utelämna dem."
 
 #: classes/Settings_Page.php:179
 msgid "Letters per minute. Letters are letters and digits; spaces and punctuation are not counted. Empty means the library's default, 1100, the rate for English."

@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: Kntnt <info@kntnt.se>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-04T14:27:10+00:00\n"
-"Project-Id-Version: Kntnt Engagement Metrics 0.1.0\n"
+"POT-Creation-Date: 2026-12-08T07:55:34+00:00\n"
+"Project-Id-Version: Kntnt Engagement Metrics 0.2.0\n"
 "Report-Msgid-Bugs-To: \n"
 "X-Domain: kntnt-engagement-metrics-wp\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -79,7 +79,7 @@ msgid "A CSS selector for the part of the page that holds the text. Empty means 
 msgstr ""
 
 #: classes/Settings_Page.php:162
-msgid "A CSS selector for text inside the text root that is not measured, such as related posts or comments. Empty means none."
+msgid "A CSS selector for text inside the text root that is not measured, such as related posts or comments. Empty means the library's default, table, nav, form, which leaves out tables, navigation and forms. A selector of your own replaces it, so add table, nav, form to it to keep them left out."
 msgstr ""
 
 #: classes/Settings_Page.php:179

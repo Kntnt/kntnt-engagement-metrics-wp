@@ -158,8 +158,8 @@ final readonly class Settings_Page {
 	 */
 	public function render_exclude(): void {
 
-		$this->render_text( 'exclude', $this->settings->exclude(), '.related, .comments' );
-		$this->render_description( __( 'A CSS selector for text inside the text root that is not measured, such as related posts or comments. Empty means none.', 'kntnt-engagement-metrics-wp' ) );
+		$this->render_text( 'exclude', $this->settings->exclude(), 'table, nav, form, .related, .comments' );
+		$this->render_description( __( 'A CSS selector for text inside the text root that is not measured, such as related posts or comments. Empty means the library\'s default, table, nav, form, which leaves out tables, navigation and forms. A selector of your own replaces it, so add table, nav, form to it to keep them left out.', 'kntnt-engagement-metrics-wp' ) );
 
 	}
 

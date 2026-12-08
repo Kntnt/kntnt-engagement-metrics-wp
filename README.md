@@ -61,7 +61,7 @@ All settings are on **Settings → Engagement Metrics**, for users who can manag
 | Setting | Default | Meaning |
 |---|---|---|
 | Text root | empty | A CSS selector for the part of the page that holds the text, such as `.entry-content`. Empty means the first `<article>`, else the first `<main>`, else the whole page. **If your theme has neither `<article>` nor `<main>`, set it,** or menus, sidebars and footers are measured as text. A selector that matches nothing falls back to the whole page, with a warning in the browser's console. |
-| Exclude | empty | A CSS selector for text inside the text root that is not measured, such as `.related, .comments`. |
+| Exclude | empty | A CSS selector for text inside the text root that is not measured, such as `.related, .comments`. Empty means the library's default, `table, nav, form`, which leaves out tables, navigation and forms. A selector of your own replaces it, so write `table, nav, form, .related, .comments` to keep them left out. |
 | Reading speed | empty | Letters per minute. Letters are letters and digits; spaces and punctuation are not counted. Empty means the library's default, 1100, the rate for English. The [library's README](https://github.com/Kntnt/kntnt-engagement-metrics#reading-speed-per-script) lists rates for other languages and scripts, and explains how to estimate your own readers' pace from the reports. |
 | Post types | Posts and Pages | The public post types whose singular views are measured. Tick a custom post type to measure it too. |
 
@@ -212,7 +212,7 @@ The admin is translated into Swedish. After changing a translatable string, run 
 
 ### The bundled library
 
-The bundled files are version 2.0.0, built from commit [`10780f2`](https://github.com/Kntnt/kntnt-engagement-metrics/commit/10780f247e1185d9f9b6350b49f7731c94a3d824).
+The bundled files are version 2.1.0, built from commit [`67d65bc`](https://github.com/Kntnt/kntnt-engagement-metrics/commit/67d65bc4a1d4cb6032488b4d1229764803d1aa92).
 
 The files are in a directory named after the build, `js/<version>-<short commit>/`, with the library's MIT licence in `js/LICENSE`, which must stay with them. The directory is part of the script tags' addresses, so a new build gets new addresses and browsers fetch its files, even where an optimisation plugin or a CDN drops query strings. The version and commit are also in `classes/Library.php`, whose `Library::version()` names the directory, and on the settings page.
 
@@ -220,7 +220,7 @@ To update them, build the library at its release tag in a clone of it, then copy
 
 ```bash
 cd ../kntnt-engagement-metrics
-git checkout v2.0.0 && bun install && bun run build
+git checkout v<version> && bun install && bun run build   # the release to bundle, such as v2.1.0
 cd ../kntnt-engagement-metrics-wp
 bin/update-library ../kntnt-engagement-metrics
 ```

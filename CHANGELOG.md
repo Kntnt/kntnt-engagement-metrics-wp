@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The script tags load the library from a directory named after its build, such as `js/2.0.0-10780f2/`, instead of carrying the build in a `?ver=` query string. An optimisation plugin or a CDN that drops query strings, such as LiteSpeed Cache with *Remove Query Strings* on, can no longer leave browsers running the old library after an update. A page cached before an update points at the previous build's files, which the update removes, so its views are not measured until the page cache is renewed.
+- The bundled library is Kntnt Engagement Metrics 2.1.0, up from 2.0.0. It counts only the text that is shown, so the hidden answers in a list of questions, a folded accordion and the rest of a story behind "Read more" no longer keep the reading ratio low, and it leaves tables, navigation and forms out of the text by default. [Its changelog](https://github.com/Kntnt/kntnt-engagement-metrics/blob/main/CHANGELOG.md) lists every change.
+- The *Exclude* setting says that empty means the library's default, `table, nav, form`, and that a selector of your own replaces it, so a site that sets one adds `table, nav, form` to keep them left out.
+- The script tags load the library from a directory named after its build, such as `js/2.1.0-67d65bc/`, instead of carrying the build in a `?ver=` query string. An optimisation plugin or a CDN that drops query strings, such as LiteSpeed Cache with *Remove Query Strings* on, can no longer leave browsers running the old library after an update. A page cached before an update points at the previous build's files, which the update removes, so its views are not measured until the page cache is renewed.
+
+### Security
+
+- The bundled library, 2.1.0, fixes security problems that 2.0.0, bundled until now, has in the core and the Matomo add-on. Update the plugin to get the fixes.
 
 ## [0.2.0] – 2026-12-04
 
