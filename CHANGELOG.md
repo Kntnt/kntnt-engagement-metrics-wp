@@ -15,8 +15,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The bundled library is Kntnt Engagement Metrics 2.1.1, up from 2.1.0, with all four of its script-tag files: the core, the Matomo and GA4 add-ons, and the overlay. It no longer measures all the text once more 200 ms after load. [Its changelog](https://github.com/Kntnt/kntnt-engagement-metrics/blob/main/CHANGELOG.md) lists every change.
-- `bin/update-library` takes the library's release's `SRI.txt` too, and copies nothing unless each file has the hash it lists.
+- `bin/update-library` takes the library's release's `SRI.txt` too, and copies nothing unless the checkout is at the release's tag, `SRI.txt` carries the attestation of the library's release workflow at that tag, and each file has the hash it lists.
 - Deleting the plugin also removes each user's switch of the overlay.
+
+### Fixed
+
+- Deleting the plugin on a network removes the settings of every site, not only the main site's, so that they do not come back if the plugin is installed again. ([#2](https://github.com/Kntnt/kntnt-engagement-metrics-wp/issues/2))
+
+### Security
+
+From the security review in [#2](https://github.com/Kntnt/kntnt-engagement-metrics-wp/issues/2). None of these could be used against a site without the maintainer's own account or action.
+
+- The updater asks GitHub for the releases by the repository's ID instead of its name, which could change hands if the organisation were ever renamed or deleted.
+- The updater offers only a release whose tag is `v` and three numbers, since WordPress's Updates screen prints the version without escaping.
+- The updater asks GitHub within WordPress's own check for updates, once WordPress has saved the time of the check, so that requests that start a check at the same moment do not all ask GitHub, also an anonymous request to `admin-post.php`.
+- A new version that needs a newer PHP or WordPress than the site has is refused once unpacked, also by an automatic update, which WordPress itself would install.
+- *View version details* says that GitHub could not be reached, instead of asking wordpress.org, where a plugin of the same slug would describe itself.
+- The release zip is built from the tagged commit, not from the working tree.
 
 ## [0.2.1] – 2026-12-08
 

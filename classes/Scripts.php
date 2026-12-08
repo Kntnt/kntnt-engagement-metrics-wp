@@ -91,6 +91,14 @@ final readonly class Scripts {
 			return;
 		}
 
+		// Again where the overlay's tag is decided: a theme or plugin that
+		// renders the page from `template_redirect` and exits, or changes the
+		// main query after it, would otherwise print the overlay on a page
+		// that prevent_caching() did not mark.
+		if ( $overlay ) {
+			$this->forbid_caching();
+		}
+
 		$add_ons = array_keys(
 			array_filter(
 				[
@@ -118,25 +126,38 @@ final readonly class Scripts {
 
 	/**
 	 * Tells every page cache not to store a page that shows the overlay, so
-	 * that no visitor ever gets one: with `DONOTCACHEPAGE`, which the page
-	 * caches of WordPress plugins read, and with HTTP headers against
-	 * caching, which other caches read.
+	 * that no visitor ever gets one.
 	 *
 	 * Hooked to `template_redirect`, the first hook at which the view is
-	 * known and the headers are still to be sent.
+	 * known and the headers are still to be sent. enqueue() tells them again
+	 * where it adds the overlay.
 	 *
 	 * @since 1.0.0
 	 */
 	public function prevent_caching(): void {
-
-		if ( ! $this->shows_overlay() ) {
-			return;
+		if ( $this->shows_overlay() ) {
+			$this->forbid_caching();
 		}
+	}
+
+	/**
+	 * Tells the page caches not to store this page: with `DONOTCACHEPAGE`,
+	 * which the page caches of WordPress plugins read when the page is done,
+	 * and with HTTP headers against caching, which other caches read, while
+	 * they can still be sent.
+	 *
+	 * @since 1.0.0
+	 */
+	private function forbid_caching(): void {
 
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
 			define( 'DONOTCACHEPAGE', true );
 		}
-		nocache_headers();
+
+		// Once the page has begun, a header would only raise a warning.
+		if ( ! headers_sent() ) {
+			nocache_headers();
+		}
 
 	}
 

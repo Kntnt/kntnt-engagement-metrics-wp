@@ -225,9 +225,19 @@ final class FrontEndTest extends TestCase {
 	}
 
 	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function test_a_page_that_prints_the_overlay_tells_the_page_caches_not_to_store_it_even_past_template_redirect(): void {
+		// As when a theme renders the page from template_redirect, before the
+		// plugin's callback, and exits, or changes the main query after it.
+		$this->assertArrayHasKey( 'kntnt-engagement-metrics-overlay', $this->request( self::OVERLAY_USER ) );
+		$this->assertTrue( defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE );
+	}
+
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
 	public function test_a_page_without_the_overlay_leaves_the_page_caches_alone(): void {
 		$this->template_redirect();
 		$this->template_redirect( [ ...self::OVERLAY_USER, 'user_meta' => [] ] );
+		$this->request();
+		$this->request( [ ...self::OVERLAY_USER, 'user_meta' => [] ] );
 		$this->assertFalse( defined( 'DONOTCACHEPAGE' ) );
 	}
 

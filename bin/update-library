@@ -16,6 +16,13 @@
 #                       under the file's name is not the release's, and
 #                       nothing is copied.
 #
+# Before it copies anything, it checks that the checkout's commit is the one
+# its version's tag, v<version>, names, and that the library's release
+# workflow built SRI.txt at that tag, by its GitHub attestation: an SRI.txt
+# from anywhere else, such as one written to match changed files, or a
+# checkout built from another commit, copies nothing. The check is the one the
+# library's docs/ci-and-hooks.md gives, *Checking a release's file*.
+#
 # It copies the core, the Matomo and GA4 add-ons and the overlay, each
 # packages/<package>/dist/kntnt-engagement-metrics[-<name>].min.js, to
 # js/<version>-<short commit>/, removes the directory of the build it
@@ -26,7 +33,7 @@
 #
 # Exit codes: 0 on success, 1 on a failure, 2 on wrong usage.
 #
-# Requires: GNU Bash 5+, git, jq and openssl.
+# Requires: GNU Bash 5+, git, jq, openssl, and gh, logged in to GitHub.
 
 set -euo pipefail
 
@@ -97,6 +104,25 @@ main() {
 	git -C "$checkout" rev-parse --git-dir >/dev/null 2>&1 || die "$checkout is not a git checkout"
 	[[ -z "$(git -C "$checkout" status --porcelain --untracked-files=no)" ]] || die "$checkout has uncommitted changes; the files would not match its commit"
 
+	local version commit tagged
+	version="$(jq -r '.version' "$checkout/packages/core/package.json")"
+	commit="$(git -C "$checkout" rev-parse HEAD)"
+	[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || die "unexpected version '$version'"
+
+	# The checkout must be the release's tag, which the commit recorded
+	# below then names.
+	tagged="$(git -C "$checkout" rev-parse --verify --quiet "refs/tags/v$version^{commit}")" || die "$checkout has no tag v$version; fetch the library's tags"
+	[[ "$commit" == "$tagged" ]] || die "$checkout is at ${commit:0:7}, not at v$version (${tagged:0:7})"
+
+	# SRI.txt must be the one the library's release workflow built at that
+	# tag, so that the hashes below are the release's.
+	command -v gh >/dev/null || die "gh is needed to verify $sri; install it and run 'gh auth login'"
+	gh attestation verify "$sri" \
+		--repo Kntnt/kntnt-engagement-metrics \
+		--signer-workflow Kntnt/kntnt-engagement-metrics/.github/workflows/release.yml \
+		--source-ref "refs/tags/v$version" >/dev/null ||
+		die "$sri is not the one the library's release workflow built at v$version"
+
 	# Every file must be the release's, under its own name, before any is
 	# copied.
 	local name hash
@@ -104,11 +130,6 @@ main() {
 		hash="$(integrity "$checkout/${files[$name]}")"
 		grep -qxF "$name $hash" "$sri" || die "$checkout/${files[$name]} is not the file $name that $sri lists; build the checkout at the release's tag"
 	done
-
-	local version commit
-	version="$(jq -r '.version' "$checkout/packages/core/package.json")"
-	commit="$(git -C "$checkout" rev-parse HEAD)"
-	[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || die "unexpected version '$version'"
 
 	# Copy the files into the build's directory, named as Library::version()
 	# names it.

@@ -14,9 +14,13 @@
 # On a commit tagged vX.Y.Z, as when /code:release runs it, it first checks
 # that the plugin header says version X.Y.Z and that the working tree is
 # clean, and runs the quality gates, `composer gate`. A failure stops the
-# release before its tag leaves the machine. On any other commit it skips
-# these checks, to inspect the package or to install it in the end-to-end
-# suite. On every commit it checks the library's files in js/.
+# release before its tag leaves the machine. It then takes the files from the
+# tagged commit, as git archive exports it, not from the working tree: the
+# gates run the development tools, which could change a file once the tree
+# has been found clean, and a file that git ignores, such as an editor's,
+# would otherwise ship. On any other commit it skips these checks and takes
+# the working tree as it is, to inspect the package or to install it in the
+# end-to-end suite. On every commit it checks the library's files in js/.
 #
 # Usage: bin/build-release-assets
 #
@@ -40,6 +44,9 @@ readonly plugin_dir
 # The directory the files are staged in, removed on exit. Global, since the
 # trap runs after main() has returned.
 staging=''
+
+# The release's tag when HEAD is tagged as one, set by check_release().
+release_tag=''
 
 # Prints an error and exits.
 die() {
@@ -65,6 +72,7 @@ check_release() {
 	echo "Running the quality gates for $tag" >&2
 	[[ -x "$plugin_dir/vendor/bin/phpunit" ]] || die "the quality gates need 'composer install' first"
 	(cd "$plugin_dir" && composer gate >&2) || die "the quality gates failed"
+	release_tag="$tag"
 }
 
 # Checks that the staged js/ holds the library's licence and one build's
@@ -95,14 +103,23 @@ main() {
 	staging="$(mktemp -d)"
 	trap 'rm -rf "$staging"' EXIT
 
+	# A release's files come from its tagged commit, the rest from the
+	# working tree.
+	local from="$plugin_dir"
+	if [[ -n "$release_tag" ]]; then
+		from="$staging/source"
+		mkdir -p "$from"
+		git -C "$plugin_dir" archive --format=tar "$release_tag" | tar -x -f - -C "$from" || die "could not export $release_tag"
+	fi
+
 	# Stage the runtime files under the plugin's directory name.
 	local target="$staging/$slug"
 	mkdir -p "$target/languages"
-	cp "$plugin_dir/$slug.php" "$plugin_dir/autoloader.php" "$plugin_dir/uninstall.php" "$plugin_dir/README.md" "$plugin_dir/LICENSE" "$target/"
-	cp -R "$plugin_dir/classes" "$plugin_dir/js" "$target/"
+	cp "$from/$slug.php" "$from/autoloader.php" "$from/uninstall.php" "$from/README.md" "$from/LICENSE" "$target/"
+	cp -R "$from/classes" "$from/js" "$target/"
 	local file
 	shopt -s nullglob
-	for file in "$plugin_dir"/languages/*.mo "$plugin_dir"/languages/*.l10n.php; do
+	for file in "$from"/languages/*.mo "$from"/languages/*.l10n.php; do
 		cp "$file" "$target/languages/"
 	done
 

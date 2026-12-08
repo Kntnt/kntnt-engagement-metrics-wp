@@ -49,6 +49,8 @@ function kntnt_em_test_reset( array $state = [] ): void {
 		'admin' => false,
 		'feed' => false,
 		'singular' => 'post',
+		'site_id' => 1,
+		'switched' => [],
 		...$state,
 	];
 }
@@ -154,6 +156,65 @@ function delete_option( string $name ): bool {
 	$found = array_key_exists( $name, $GLOBALS['kntnt_em_test']['options'] );
 	unset( $GLOBALS['kntnt_em_test']['options'][ $name ] );
 	return $found;
+}
+
+/**
+ * Stands in for WordPress's test of a network, which the test makes one by
+ * giving its sites' options under `sites`, by site ID.
+ *
+ * @return bool Whether the site is part of a network.
+ */
+function is_multisite(): bool {
+	return isset( $GLOBALS['kntnt_em_test']['sites'] );
+}
+
+/**
+ * Stands in for WordPress's query of a network's sites, here only for the
+ * IDs of all of them.
+ *
+ * @param array<string, mixed> $args The query.
+ *
+ * @return list<int> The sites' IDs.
+ */
+function get_sites( array $args = [] ): array {
+	if ( ( $args['fields'] ?? null ) !== 'ids' || ( $args['number'] ?? 100 ) !== 0 ) {
+		throw new LogicException( 'The stand-in gives only the IDs of every site.' );
+	}
+	return array_keys( $GLOBALS['kntnt_em_test']['sites'] );
+}
+
+/**
+ * Stands in for WordPress's switch to another site of the network: that
+ * site's options become the current ones.
+ *
+ * @param int $site_id The site.
+ *
+ * @return bool Always true.
+ */
+function switch_to_blog( int $site_id ): bool {
+	$test = &$GLOBALS['kntnt_em_test'];
+	$test['sites'][ $test['site_id'] ] = $test['options'];
+	$test['switched'][] = $test['site_id'];
+	$test['site_id'] = $site_id;
+	$test['options'] = $test['sites'][ $site_id ];
+	return true;
+}
+
+/**
+ * Stands in for WordPress's switch back to the site before the last
+ * switch_to_blog().
+ *
+ * @return bool Whether there was a switch to undo.
+ */
+function restore_current_blog(): bool {
+	$test = &$GLOBALS['kntnt_em_test'];
+	if ( $test['switched'] === [] ) {
+		return false;
+	}
+	$test['sites'][ $test['site_id'] ] = $test['options'];
+	$test['site_id'] = array_pop( $test['switched'] );
+	$test['options'] = $test['sites'][ $test['site_id'] ];
+	return true;
 }
 
 /**
@@ -551,6 +612,41 @@ final class WP_Error {
 	 */
 	public function get_error_message(): string {
 		return $this->message;
+	}
+
+}
+
+/**
+ * Stands in for WordPress's plugin upgrader, as far as its check of an
+ * unpacked package goes: it records the package and gives the answer the
+ * test set, or the package when there is none.
+ */
+final class Plugin_Upgrader {
+
+	/**
+	 * The packages checked, in order.
+	 *
+	 * @var list<mixed>
+	 */
+	public array $checked = [];
+
+	/**
+	 * Keeps the answer.
+	 *
+	 * @param mixed $answer What the check gives, such as a WP_Error.
+	 */
+	public function __construct( private mixed $answer = null ) {}
+
+	/**
+	 * Records the package and gives the answer.
+	 *
+	 * @param mixed $source The unpacked package's directory.
+	 *
+	 * @return mixed The answer, or the package.
+	 */
+	public function check_package( mixed $source ): mixed {
+		$this->checked[] = $source;
+		return $this->answer ?? $source;
 	}
 
 }

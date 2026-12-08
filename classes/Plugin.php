@@ -218,10 +218,12 @@ final class Plugin {
 		// Updates from the plugin's GitHub releases, since the plugin is not
 		// on wordpress.org. WordPress checks for updates from cron too, so
 		// these filters are added on every request; they cost nothing until
-		// a check runs.
+		// a check or an update runs. The first is named after the host of
+		// the header's Update URI.
 		$updater = new Updater();
-		add_filter( 'pre_set_site_transient_update_plugins', $updater->check_for_updates( ... ) );
+		add_filter( 'update_plugins_github.com', $updater->check_for_updates( ... ), 10, 3 );
 		add_filter( 'plugins_api', $updater->plugin_information( ... ), 10, 3 );
+		add_filter( 'upgrader_source_selection', $updater->check_package( ... ), 10, 4 );
 
 	}
 

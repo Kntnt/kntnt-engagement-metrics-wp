@@ -8,8 +8,9 @@
 #            the suite's mu-plugin and content. It is made in the directory
 #            $E2E_SITE_HOME, by default $TMPDIR.
 #   install  Builds the plugin's zip with bin/build-release-assets and
-#            installs it in the site, replacing the one there. The suite runs
-#            this first, so it always tests the working tree.
+#            installs it in the site, replacing the one there, and copies
+#            the suite's mu-plugin there again. The suite runs this first,
+#            so it always tests the working tree.
 #   destroy  Deletes the DDEV project and its directory.
 #
 # The site is the DDEV project kntnt-em-wp-e2e. No other DDEV project is
@@ -57,11 +58,13 @@ create() {
 		"$site_name"
 }
 
-# Installs the plugin's zip as built from the working tree.
+# Installs the plugin's zip as built from the working tree, and the
+# mu-plugin as it is there.
 install() {
 	local dir zip status=0
 	dir="$(site_dir)"
 	zip="$("$repo_dir/bin/build-release-assets")"
+	cp "$repo_dir/test/e2e/site/e2e-site.php" "$dir/wp-content/mu-plugins/e2e-site.php"
 
 	# The zip must be inside the project to be seen in the container; it is
 	# removed again whether the installation succeeds or not.

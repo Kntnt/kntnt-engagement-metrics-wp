@@ -6,8 +6,8 @@
  * Gives the throwaway site what the suite needs and a real site has of its
  * own: a custom post type like the client's, stand-ins for Matomo and GA4, a
  * script for LiteSpeed Cache to optimise, a mark of a page that the page
- * caches are told not to store, and a WP-CLI command that seeds the
- * content.
+ * caches are told not to store, stand-ins for GitHub's and wordpress.org's
+ * answers to update checks, and a WP-CLI command that seeds the content.
  *
  * @package Kntnt\Engagement_Metrics_WP
  */
@@ -90,6 +90,62 @@ add_action(
 			echo '<meta name="e2e-donotcachepage" content="1">';
 		}
 	},
+);
+
+// GitHub's answer to the plugin's updater, and wordpress.org's to WordPress's
+// own check for updates, while updater.spec.ts sets the option `e2e_github`
+// to a release in JSON, or to `fail`. The site lets no request leave the
+// machine, and WordPress asks GitHub only once wordpress.org has answered.
+// When GitHub is asked, the time of WordPress's check as it is saved then is
+// kept for the test, and a question to wordpress.org about the plugin fails
+// with a message of its own.
+add_filter(
+	'pre_http_request',
+	static function ( mixed $response, array $args, string $url ): mixed {
+
+		$github = get_option( 'e2e_github' );
+		if ( ! is_string( $github ) ) {
+			return $response;
+		}
+
+		$answer = static fn( string $body ): array => [
+			'headers' => [],
+			'body' => $body,
+			'response' => [
+				'code' => 200,
+				'message' => 'OK',
+			],
+			'cookies' => [],
+			'filename' => null,
+		];
+
+		if ( str_starts_with( $url, 'https://api.wordpress.org/plugins/update-check/' ) ) {
+			return $answer(
+				(string) wp_json_encode(
+					[
+						'plugins' => [],
+						'translations' => [],
+						'no_update' => [],
+					],
+				),
+			);
+		}
+
+		if ( $url === 'https://api.github.com/repositories/1483562701/releases/latest' ) {
+			$check = get_site_transient( 'update_plugins' );
+			update_option( 'e2e_github_asked_after', is_object( $check ) && isset( $check->last_checked ) ? $check->last_checked : 0 );
+			return $github === 'fail' ? new WP_Error( 'http_request_failed', 'GitHub cannot be reached.' ) : $answer( $github );
+		}
+
+		if ( str_starts_with( $url, 'https://api.wordpress.org/plugins/info/' ) ) {
+			return new WP_Error( 'http_request_failed', 'The plugin asked wordpress.org.' );
+		}
+
+		return $response;
+
+	},
+	10,
+	3,
 );
 
 // A core script that LiteSpeed Cache's defaults do not exclude, so a test can

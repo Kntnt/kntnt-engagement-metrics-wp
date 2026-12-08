@@ -50,7 +50,7 @@ Tests are written first, and each goes at the lowest layer that covers the behav
 | Layer | Tooling | Where | What it covers |
 |---|---|---|---|
 | Unit | PHPUnit, with plain stand-ins for WordPress in `test/bootstrap.php` | `test/*Test.php` | Which requests are measured, the script tags and their attributes, the settings and their validation, the exclusions for the optimisation plugins, the updater against a stubbed GitHub, and what uninstalling removes. |
-| End-to-end | Playwright, against a throwaway WordPress made with [mkwp](https://github.com/Kntnt/mkwp) and DDEV, with LiteSpeed Cache | `test/e2e/` | The plugin installed from its zip: the tags on a real page, the settings page, LiteSpeed Cache's optimisations with every exclusion, the events reaching stubs of Matomo and GA4, and the overlay with its signals against caching. |
+| End-to-end | Playwright, against a throwaway WordPress made with [mkwp](https://github.com/Kntnt/mkwp) and DDEV, with LiteSpeed Cache | `test/e2e/` | The plugin installed from its zip: the tags on a real page, the settings page, LiteSpeed Cache's optimisations with every exclusion, the events reaching stubs of Matomo and GA4, the overlay with its signals against caching, the updater within WordPress's own check for updates with stubs of GitHub and wordpress.org, and attacks on the settings and the overlay's switch. |
 
 The end-to-end suite needs a running Docker provider, DDEV and mkwp. Run it when your change reaches what it covers; the README's *Development* section shows how. It makes and uses only the DDEV project `kntnt-em-wp-e2e`, which `bash test/e2e/site.sh destroy` deletes again.
 

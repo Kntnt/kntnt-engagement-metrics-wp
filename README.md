@@ -52,7 +52,7 @@ The plugin is not in the WordPress.org directory. It is distributed through its 
 2. In WordPress, go to **Plugins → Add New Plugin → Upload Plugin**, upload the zip, and activate **Kntnt Engagement Metrics**.
 3. Go to **Settings → Engagement Metrics**, and set the text root if your theme has neither `<article>` nor `<main>` (see *Settings*).
 
-Once installed, the plugin keeps itself up to date. When WordPress checks for updates, the plugin asks GitHub for its latest release, `https://api.github.com/repos/Kntnt/kntnt-engagement-metrics-wp/releases/latest`, and WordPress offers a newer version on its Updates page, as for a plugin from the directory. The answer is cached for six hours. This is the only request the plugin makes, and it is never part of a visitor's page view.
+Once installed, the plugin keeps itself up to date. When WordPress checks for updates, the plugin asks GitHub for its latest release, `https://api.github.com/repositories/1483562701/releases/latest`, by the repository's ID, and WordPress offers a newer version on its Updates page, as for a plugin from the directory. The answer is cached for six hours. This is the only request the plugin makes, and it is never part of a visitor's page view. A new version that needs a newer PHP or WordPress than the site has is not installed, also by an automatic update.
 
 ## Usage
 
@@ -69,7 +69,7 @@ All settings are on **Settings → Engagement Metrics**, for users who can manag
 | Analytics tools | Matomo | The tools the reports go to: Matomo, Google Analytics 4, both or neither. Only the add-ons of the tools ticked are loaded. GA4 is untested (see *Limitations*). |
 | GA4 measurement IDs | empty | One or more GA4 measurement IDs, such as `G-AB12CD34EF`, separated by spaces. Empty means the IDs that the page loads. With IDs, the events go only to those of them that the page loads, and wait until it loads one, so an ID that the page never loads gets nothing. |
 
-The first three settings become `data-` attributes on the core's tag (`data-root`, `data-exclude`, `data-reading-speed`), and the measurement IDs one on the GA4 add-on's tag (`data-measurement-id`), each only when it is set, so the library's own default applies otherwise. Deleting the plugin removes the option, each user's switch of the overlay, and the updater's cached release.
+The first three settings become `data-` attributes on the core's tag (`data-root`, `data-exclude`, `data-reading-speed`), and the measurement IDs one on the GA4 add-on's tag (`data-measurement-id`), each only when it is set, so the library's own default applies otherwise. Deleting the plugin removes the option, on a network from every site, each user's switch of the overlay, and the updater's cached release.
 
 ### What Matomo receives
 
@@ -265,7 +265,7 @@ cd ../kntnt-engagement-metrics-wp
 bin/update-library ../kntnt-engagement-metrics /tmp/sri/SRI.txt
 ```
 
-`bin/update-library` copies nothing unless every file has the SHA-384 that `SRI.txt` lists for its name, so that only the release's files are bundled. It also refuses a checkout with uncommitted changes to tracked files, since the files would not match the commit it records. Then commit the changes in `js/`, where the new build's directory replaces the old one, `classes/Library.php` and this README.
+`bin/update-library` copies nothing unless the checkout is at the release's tag, `SRI.txt` carries the GitHub attestation of the library's release workflow at that tag, and every file has the SHA-384 that `SRI.txt` lists for its name, so that only the release's files are bundled. It checks the attestation with `gh attestation verify`, so `gh` must be installed and logged in. It also refuses a checkout with uncommitted changes to tracked files, since the files would not match the commit it records. Then commit the changes in `js/`, where the new build's directory replaces the old one, `classes/Library.php` and this README.
 
 Copying the files from a GitHub release of the library, instead of from a build, is not supported yet.
 

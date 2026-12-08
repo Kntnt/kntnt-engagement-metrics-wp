@@ -3,9 +3,10 @@
  * Updates the plugin from its GitHub releases.
  *
  * The plugin is not on wordpress.org, so WordPress learns of a new version
- * here. This is the only request the plugin makes, and it runs where
- * WordPress checks for updates, in the admin and from cron, never for a
- * visitor.
+ * here. This is the only request the plugin makes. It runs within
+ * WordPress's own check for updates, once WordPress has saved the time of the
+ * check and wordpress.org has answered: in the admin, from cron, and on a
+ * request to wp-admin, admin-post.php included, when that check is due.
  *
  * @package Kntnt\Engagement_Metrics_WP
  * @since   0.2.0
@@ -35,12 +36,36 @@ final class Updater {
 	 * The site transient that caches the latest release.
 	 *
 	 * Public, so that uninstall.php and the tests name the same key. The
-	 * cache exists because the update filter runs several times per admin
-	 * page, while GitHub allows 60 unauthenticated requests per hour.
+	 * cache exists because WordPress checks for updates several times a day
+	 * and the dialog asks again, while GitHub allows 60 unauthenticated
+	 * requests per hour.
 	 *
 	 * @since 0.2.0
 	 */
 	public const string RELEASE_TRANSIENT = 'kntnt_engagement_metrics_wp_release';
+
+	/**
+	 * The repository's ID on GitHub, which the releases are asked for by.
+	 *
+	 * Not its name: the name can change hands. If the organisation Kntnt were
+	 * renamed or deleted, anyone could take the old name, create a
+	 * repository of the same name, and publish a release that every site
+	 * would install. The ID survives a rename or a transfer, and no one else
+	 * can take it.
+	 *
+	 * @since 1.0.0
+	 */
+	private const int REPOSITORY_ID = 1483562701;
+
+	/**
+	 * A release's tag: `v` and three numbers, as `/code:release` tags. The
+	 * version is offered as it is, and WordPress's Updates screen prints it
+	 * without escaping, so a tag of any other form, such as one with markup,
+	 * offers no update.
+	 *
+	 * @since 1.0.0
+	 */
+	private const string TAG = '/\Av(\d+\.\d+\.\d+)\z/';
 
 	/**
 	 * How long a release is cached: six hours, in seconds.
@@ -52,7 +77,7 @@ final class Updater {
 	/**
 	 * How long a failed lookup is cached: 15 minutes, in seconds. Short, so
 	 * that a GitHub that refused or was unreachable is asked again soon, but
-	 * not on every page.
+	 * not on every check.
 	 *
 	 * @since 0.2.0
 	 */
@@ -60,68 +85,90 @@ final class Updater {
 
 	/**
 	 * Cached instead of a release after a failed lookup. Any cached value
-	 * that is not an array counts as this.
+	 * that is neither an array nor false counts as this.
 	 *
 	 * @since 0.2.0
 	 */
 	private const string FAILURE_SENTINEL = 'unavailable';
 
 	/**
-	 * Adds the latest release to WordPress's list of updates, when it is
-	 * newer than the installed version and has a zip.
+	 * Gives the latest release as this plugin's update, when it has a zip.
 	 *
-	 * The callback of `pre_set_site_transient_update_plugins`. The value is
-	 * `mixed`, because any code can set the transient to something other
-	 * than an object, such as false to clear it.
+	 * The callback of `update_plugins_github.com`, which WordPress applies for
+	 * each plugin whose Update URI is on github.com, from within its own check
+	 * for updates. It runs only once WordPress has saved the time of the
+	 * check, so that the requests that start a check at the same time do not
+	 * all ask GitHub, and only once wordpress.org has answered. WordPress
+	 * compares the version with the installed one itself.
 	 *
 	 * @since 0.2.0
 	 *
-	 * @param mixed $transient The update transient.
+	 * @param mixed $update      The update so far, false when there is none.
+	 * @param mixed $plugin_data The plugin's header.
+	 * @param mixed $plugin_file The plugin asked about.
 	 *
-	 * @return mixed The transient, with this plugin's update when there is
-	 *               one.
+	 * @return mixed This plugin's update, or `$update`.
 	 */
-	public function check_for_updates( mixed $transient ): mixed {
+	public function check_for_updates( mixed $update, mixed $plugin_data, mixed $plugin_file ): mixed {
 
-		// Only WordPress's own object, after a check that listed the
-		// installed plugins, is worth adding to.
-		if ( ! $transient instanceof \stdClass || empty( $transient->checked ) ) {
-			return $transient;
+		$plugin = plugin_basename( Plugin::get_plugin_file() );
+		if ( $plugin_file !== $plugin ) {
+			return $update;
 		}
 
-		$plugin_data = Plugin::get_plugin_data();
+		// Nothing to offer without a zip to install.
 		$release = $this->latest_release();
-		if ( $release === null ) {
-			return $transient;
-		}
-
-		// Nothing to offer unless the release is newer and installable.
-		$version = $this->version( $release );
-		$package = $this->zip_url( $release );
-		if ( $package === null || ! version_compare( $this->str_field( $plugin_data, 'Version' ), $version, '<' ) ) {
-			return $transient;
+		if ( $release === null || $release['package'] === null ) {
+			return $update;
 		}
 
 		// `tested` means tested up to, so it carries the running WordPress.
-		// The floors come from the header, so that WordPress never installs
-		// the update on a site that no longer meets them.
-		$plugin = plugin_basename( Plugin::get_plugin_file() );
-		$update = (object) [
+		// The floors are the installed version's, since the release says its
+		// own only once it is unpacked; check_package() refuses it then if the
+		// site does not meet them.
+		$header = Plugin::get_plugin_data();
+		return [
 			'slug' => dirname( $plugin ),
-			'plugin' => $plugin,
-			'new_version' => $version,
-			'url' => $this->str_field( $release, 'html_url' ),
-			'package' => $package,
+			'version' => $release['version'],
+			'url' => $release['url'],
+			'package' => $release['package'],
 			'tested' => get_bloginfo( 'version' ),
-			'requires' => $this->str_field( $plugin_data, 'RequiresWP' ),
-			'requires_php' => $this->str_field( $plugin_data, 'RequiresPHP' ),
+			'requires' => $this->str_field( $header, 'RequiresWP' ),
+			'requires_php' => $this->str_field( $header, 'RequiresPHP' ),
 		];
 
-		// The union keeps this update over any earlier one for the plugin.
-		$responses = is_array( $transient->response ?? null ) ? $transient->response : [];
-		$transient->response = [ $plugin => $update ] + $responses;
+	}
 
-		return $transient;
+	/**
+	 * Refuses this plugin's update when the new version's own header asks for
+	 * a newer PHP or WordPress than the site has.
+	 *
+	 * The callback of `upgrader_source_selection`, which runs once the
+	 * package is unpacked. WordPress makes this check itself only when it
+	 * updates plugins in a batch, as the update button does. An automatic
+	 * update, and the update link without JavaScript, would install the
+	 * package anyway, and on a site that cannot run it the measurement would
+	 * stop. Here WordPress's own check runs for this plugin on every path:
+	 * the update fails, and the installed version stays.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $source        The unpacked package's directory, or an error.
+	 * @param mixed $remote_source Where it was unpacked.
+	 * @param mixed $upgrader      The upgrader.
+	 * @param mixed $hook_extra    What is being updated.
+	 *
+	 * @return mixed `$source`, or the error that refuses it.
+	 */
+	public function check_package( mixed $source, mixed $remote_source, mixed $upgrader, mixed $hook_extra ): mixed {
+
+		// An error from an earlier step passes through as it is.
+		$plugin = plugin_basename( Plugin::get_plugin_file() );
+		if ( ! is_string( $source ) || ! $upgrader instanceof \Plugin_Upgrader || ! is_array( $hook_extra ) || ( $hook_extra['plugin'] ?? null ) !== $plugin ) {
+			return $source;
+		}
+
+		return $upgrader->check_package( $source );
 
 	}
 
@@ -130,8 +177,10 @@ final class Updater {
 	 *
 	 * The callback of `plugins_api`. The dialog asks wordpress.org, which
 	 * does not know the plugin, so for this plugin's slug the answer is
-	 * built here from the header and the cached release. Every other
-	 * request passes through.
+	 * built here from the header and the cached release. Without a release
+	 * it is an error, never a question to wordpress.org, where a plugin of
+	 * the same slug would describe itself instead. Every other request
+	 * passes through.
 	 *
 	 * @since 0.2.0
 	 *
@@ -139,7 +188,7 @@ final class Updater {
 	 * @param string $action What is asked for.
 	 * @param mixed  $args   The request, an object with a `slug`.
 	 *
-	 * @return mixed The description of this plugin, or `$result`.
+	 * @return mixed The description of this plugin, an error, or `$result`.
 	 */
 	public function plugin_information( mixed $result, string $action, mixed $args ): mixed {
 
@@ -150,7 +199,7 @@ final class Updater {
 
 		$release = $this->latest_release();
 		if ( $release === null ) {
-			return $result;
+			return new \WP_Error( 'plugins_api_failed', __( 'The plugin’s releases on GitHub could not be reached. Try again in a few minutes.', 'kntnt-engagement-metrics-wp' ) );
 		}
 
 		// The release's notes are its section of CHANGELOG.md, in Markdown;
@@ -159,15 +208,15 @@ final class Updater {
 		return (object) [
 			'name' => $this->str_field( $plugin_data, 'Name' ),
 			'slug' => $slug,
-			'version' => $this->version( $release ),
+			'version' => $release['version'],
 			'author' => $this->str_field( $plugin_data, 'Author' ),
 			'homepage' => $this->str_field( $plugin_data, 'PluginURI' ),
 			'requires' => $this->str_field( $plugin_data, 'RequiresWP' ),
 			'requires_php' => $this->str_field( $plugin_data, 'RequiresPHP' ),
 			'tested' => get_bloginfo( 'version' ),
-			'download_link' => $this->zip_url( $release ) ?? '',
+			'download_link' => $release['package'] ?? '',
 			'sections' => [
-				'changelog' => wp_kses_post( wpautop( $this->str_field( $release, 'body' ) ) ),
+				'changelog' => wp_kses_post( wpautop( $release['notes'] ) ),
 			],
 		];
 
@@ -176,33 +225,33 @@ final class Updater {
 	/**
 	 * Gives the latest release, from the cache or from GitHub.
 	 *
-	 * A failed lookup is cached for a short time, so that a GitHub that
-	 * refuses is not asked on every page, and logged at the level `debug`.
+	 * Only what the plugin uses of the release is cached, once its tag has
+	 * been found to be a version. A failed lookup is cached for a short time,
+	 * so that a GitHub that refuses is not asked on every check, and logged
+	 * at the level `debug`.
 	 *
 	 * @since 0.2.0
 	 *
-	 * @return array<mixed>|null The release as GitHub describes it, or null.
+	 * @return array{version: string, url: string, notes: string, package: string|null}|null
+	 *         The release, or null.
 	 */
 	private function latest_release(): ?array {
 
-		// A cached array is a release; anything else cached is a failure
-		// still in force.
+		// A release as this version caches it, a failure still in force, or
+		// nothing. An array of another shape is a release as GitHub described
+		// it, cached by 0.2, and is asked for again.
 		$cached = get_site_transient( self::RELEASE_TRANSIENT );
-		if ( is_array( $cached ) ) {
+		if ( $this->is_release( $cached ) ) {
 			return $cached;
 		}
-		if ( $cached !== false ) {
+		if ( $cached !== false && ! is_array( $cached ) ) {
 			return null;
 		}
 
-		$repository = $this->repository();
-		if ( $repository === null ) {
-			return null;
-		}
-
-		// A short timeout, because the request holds up an admin page.
+		// A short timeout, because the request holds up the check.
+		$id = self::REPOSITORY_ID;
 		$response = wp_remote_get(
-			"https://api.github.com/repos/{$repository}/releases/latest",
+			"https://api.github.com/repositories/{$id}/releases/latest",
 			[
 				'timeout' => 5,
 				'headers' => [ 'Accept' => 'application/vnd.github+json' ],
@@ -210,21 +259,69 @@ final class Updater {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			return $this->unavailable( "The lookup of the latest release of {$repository} failed: {$response->get_error_message()}." );
+			return $this->unavailable( "The lookup of the latest release failed: {$response->get_error_message()}." );
 		}
 		$status = wp_remote_retrieve_response_code( $response );
 		if ( $status !== 200 ) {
-			return $this->unavailable( "The lookup of the latest release of {$repository} failed with the status {$status}." );
+			return $this->unavailable( "The lookup of the latest release failed with the status {$status}." );
 		}
 
-		$release = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( ! is_array( $release ) || ! isset( $release['tag_name'] ) ) {
-			return $this->unavailable( "The lookup of the latest release of {$repository} gave no release." );
+		$data = json_decode( wp_remote_retrieve_body( $response ), true );
+		$release = is_array( $data ) ? $this->release_from( $data ) : null;
+		if ( $release === null ) {
+			return $this->unavailable( 'The lookup of the latest release gave no release whose tag is a version.' );
 		}
 
 		set_site_transient( self::RELEASE_TRANSIENT, $release, self::RELEASE_CACHE_TTL );
 		return $release;
 
+	}
+
+	/**
+	 * Takes what the plugin uses from a release as GitHub describes it.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array<mixed> $data The release.
+	 *
+	 * @return array{version: string, url: string, notes: string, package: string|null}|null
+	 *         The release, or null when its tag is not a version.
+	 */
+	private function release_from( array $data ): ?array {
+
+		$tag = $data['tag_name'] ?? null;
+		if ( ! is_string( $tag ) || preg_match( self::TAG, $tag, $match ) !== 1 ) {
+			return null;
+		}
+
+		return [
+			'version' => $match[1],
+			'url' => $this->str_field( $data, 'html_url' ),
+			'notes' => $this->str_field( $data, 'body' ),
+			'package' => $this->zip_url( $data ),
+		];
+
+	}
+
+	/**
+	 * Tells a release as this version caches it.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $value The cached value.
+	 *
+	 * @return bool Whether it is one.
+	 *
+	 * @phpstan-assert-if-true array{version: string, url: string, notes: string, package: string|null} $value
+	 */
+	private function is_release( mixed $value ): bool {
+		return is_array( $value )
+			&& is_string( $value['version'] ?? null )
+			&& preg_match( '/\A\d+\.\d+\.\d+\z/', $value['version'] ) === 1
+			&& is_string( $value['url'] ?? null )
+			&& is_string( $value['notes'] ?? null )
+			&& array_key_exists( 'package', $value )
+			&& ( $value['package'] === null || is_string( $value['package'] ) );
 	}
 
 	/**
@@ -244,24 +341,11 @@ final class Updater {
 	}
 
 	/**
-	 * Gives the release's version, its tag without the leading `v`.
-	 *
-	 * @since 0.2.0
-	 *
-	 * @param array<mixed> $release The release.
-	 *
-	 * @return string The version, such as `1.2.3`.
-	 */
-	private function version( array $release ): string {
-		return ltrim( $this->str_field( $release, 'tag_name' ), 'v' );
-	}
-
-	/**
 	 * Gives the address of the release's zip.
 	 *
 	 * @since 0.2.0
 	 *
-	 * @param array<mixed> $release The release.
+	 * @param array<mixed> $release The release as GitHub describes it.
 	 *
 	 * @return string|null The address of its first asset of the type
 	 *                     `application/zip`, or null without one.
@@ -272,28 +356,7 @@ final class Updater {
 		$zip = is_array( $assets ) ? array_find( $assets, static fn( mixed $asset ): bool => is_array( $asset ) && ( $asset['content_type'] ?? null ) === 'application/zip' ) : null;
 		$url = is_array( $zip ) ? $zip['browser_download_url'] ?? null : null;
 
-		return is_string( $url ) ? $url : null;
-
-	}
-
-	/**
-	 * Gives the GitHub repository from the header's Plugin URI.
-	 *
-	 * @since 0.2.0
-	 *
-	 * @return string|null The repository as `owner/name`, or null when the
-	 *                     Plugin URI is not a GitHub repository.
-	 */
-	private function repository(): ?string {
-
-		$uri = $this->str_field( Plugin::get_plugin_data(), 'PluginURI' );
-		if ( wp_parse_url( $uri, PHP_URL_HOST ) !== 'github.com' ) {
-			return null;
-		}
-
-		$path = wp_parse_url( $uri, PHP_URL_PATH );
-		$parts = is_string( $path ) ? explode( '/', trim( $path, '/' ) ) : [];
-		return count( $parts ) >= 2 ? "{$parts[0]}/{$parts[1]}" : null;
+		return is_string( $url ) && $url !== '' ? $url : null;
 
 	}
 

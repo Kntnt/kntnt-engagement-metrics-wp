@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Kntnt <info@kntnt.se>\n"
 "Last-Translator: Kntnt <info@kntnt.se>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-08T18:05:21+00:00\n"
+"PO-Revision-Date: 2026-12-08T18:45:46+00:00\n"
 "POT-Creation-Date: 2026-12-04T00:27:31+01:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: Kntnt Engagement Metrics 0.1.0\n"
@@ -149,6 +149,10 @@ msgstr "Dölj överlagringen för mig"
 #: classes/Settings_Page.php:289
 msgid "Show the overlay for me"
 msgstr "Visa överlagringen för mig"
+
+#: classes/Updater.php:202
+msgid "The plugin’s releases on GitHub could not be reached. Try again in a few minutes."
+msgstr "Tilläggets utgåvor på GitHub gick inte att nå. Försök igen om några minuter."
 
 #. translators: 1: required PHP version, 2: the server's PHP version
 #: kntnt-engagement-metrics-wp.php:56
