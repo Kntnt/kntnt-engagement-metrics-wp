@@ -13,9 +13,17 @@ export const users = {
 /** The plugin's option, as test/e2e/site/e2e-site.php's seed leaves none. */
 export const option = 'kntnt_engagement_metrics_wp'
 
-/** The core's and the Matomo add-on's tags, by their ids. */
+/** The plugin's tags, by their ids. */
 export const core = '#kntnt-engagement-metrics-js'
 export const matomo = '#kntnt-engagement-metrics-matomo-js'
+export const gtag = '#kntnt-engagement-metrics-gtag-js'
+export const overlay = '#kntnt-engagement-metrics-overlay-js'
+
+/** The measurement ID that the site's GA4 stub loads (site/e2e-site.php). */
+export const loadedId = 'G-E2E0000001'
+
+/** The settings page. */
+export const settingsPage = '/wp-admin/options-general.php?page=kntnt-engagement-metrics-wp'
 
 /**
  * The address a tag loads a bundled file from, as a pattern: in a build's
@@ -69,9 +77,15 @@ export function savedSettings(): unknown {
   return JSON.parse(wp('option', 'get', option, '--format=json'))
 }
 
-/** Puts the site back as the suite expects it: no settings, no LiteSpeed. */
+/** The user meta that turns the overlay on for a user. */
+export const overlayMeta = 'kntnt_engagement_metrics_wp_overlay'
+
+/**
+ * Puts the site back as the suite expects it: no settings, no overlay for
+ * anyone, no LiteSpeed.
+ */
 export function resetSite(): void {
-  wp('eval', `delete_option('${option}');`)
+  wp('eval', `delete_option('${option}'); delete_metadata('user', 0, '${overlayMeta}', '', true);`)
   wp('plugin', 'deactivate', 'litespeed-cache', '--quiet')
 }
 
@@ -86,6 +100,13 @@ export async function logIn(page: Page, user: { login: string; password: string 
 /** The Matomo commands the page has pushed to `_paq`, as the stub keeps them. */
 export function paq(page: Page): Promise<unknown[][]> {
   return page.evaluate(() => (window as unknown as { _paq: unknown[][] })._paq)
+}
+
+/** The GA4 commands the page has given `gtag()`, as the stub keeps them. */
+export function dataLayer(page: Page): Promise<unknown[][]> {
+  return page.evaluate(() =>
+    Array.from((window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer, (command) => Array.from(command)),
+  )
 }
 
 /** Whether the core's measurer has started. */

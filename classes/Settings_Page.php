@@ -16,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Registers the option with the Settings API and renders its form.
+ * Registers the option with the Settings API and renders its form, and below
+ * it the current user's switch of the overlay.
  *
  * @since 0.1.0
  */
@@ -30,11 +31,12 @@ final readonly class Settings_Page {
 	public const string SLUG = 'kntnt-engagement-metrics-wp';
 
 	/**
-	 * The capability that reaches the page and saves it.
+	 * The capability that reaches the page and saves it, and turns the
+	 * overlay on.
 	 *
 	 * @since 0.1.0
 	 */
-	private const string CAPABILITY = 'manage_options';
+	public const string CAPABILITY = 'manage_options';
 
 	/**
 	 * The one section the fields are in.
@@ -42,6 +44,13 @@ final readonly class Settings_Page {
 	 * @since 0.1.0
 	 */
 	private const string SECTION = 'kntnt-engagement-metrics-wp-main';
+
+	/**
+	 * Where a report of how GA4 works, or a contribution, is welcome.
+	 *
+	 * @since 1.0.0
+	 */
+	private const string ISSUES = 'https://github.com/Kntnt/kntnt-engagement-metrics-wp/issues';
 
 	/**
 	 * Keeps the settings the page shows and saves.
@@ -75,11 +84,13 @@ final readonly class Settings_Page {
 			'exclude' => [ __( 'Exclude', 'kntnt-engagement-metrics-wp' ), $this->render_exclude( ... ) ],
 			'reading_speed' => [ __( 'Reading speed', 'kntnt-engagement-metrics-wp' ), $this->render_reading_speed( ... ) ],
 			'post_types' => [ __( 'Post types', 'kntnt-engagement-metrics-wp' ), $this->render_post_types( ... ) ],
+			'tools' => [ __( 'Analytics tools', 'kntnt-engagement-metrics-wp' ), $this->render_tools( ... ) ],
+			'measurement_ids' => [ __( 'GA4 measurement IDs', 'kntnt-engagement-metrics-wp' ), $this->render_measurement_ids( ... ) ],
 		];
-		// Each field's title labels its input; the post types' checkboxes are
-		// labelled one by one instead.
+		// Each field's title labels its input; the checkboxes of the post types
+		// and the tools are labelled one by one instead.
 		foreach ( $fields as $key => [ $title, $render ] ) {
-			$args = $key === 'post_types' ? [] : [ 'label_for' => self::id( $key ) ];
+			$args = in_array( $key, [ 'post_types', 'tools' ], true ) ? [] : [ 'label_for' => self::id( $key ) ];
 			add_settings_field( $key, $title, $render, self::SLUG, self::SECTION, $args );
 		}
 
@@ -103,7 +114,8 @@ final readonly class Settings_Page {
 	}
 
 	/**
-	 * Renders the page.
+	 * Renders the page: the settings' form, and the overlay's switch in a
+	 * form of its own, which saves to the user rather than to the option.
 	 *
 	 * @since 0.1.0
 	 */
@@ -113,7 +125,9 @@ final readonly class Settings_Page {
 		settings_fields( self::SLUG );
 		do_settings_sections( self::SLUG );
 		submit_button();
-		echo '</form></div>';
+		echo '</form>';
+		$this->render_overlay();
+		echo '</div>';
 
 	}
 
@@ -124,7 +138,7 @@ final readonly class Settings_Page {
 	 */
 	public function render_introduction(): void {
 
-		echo '<p>' . esc_html__( 'Kntnt Engagement Metrics estimates how long each visitor actually read a page\'s text, and how much of it, and reports it to the site\'s Matomo as events in the category Reading. It measures singular views of the post types ticked below, for visitors who are not logged in.', 'kntnt-engagement-metrics-wp' ) . '</p>';
+		echo '<p>' . esc_html__( 'Kntnt Engagement Metrics estimates how long each visitor actually read a page\'s text, and how much of it, and reports it to the analytics tools ticked below: to Matomo as events in the category Reading, and to Google Analytics 4 as events such as read_50pct. It measures singular views of the post types ticked below, for visitors who are not logged in.', 'kntnt-engagement-metrics-wp' ) . '</p>';
 		printf(
 			'<p>%s</p>',
 			esc_html(
@@ -205,7 +219,80 @@ final readonly class Settings_Page {
 	}
 
 	/**
-	 * Renders a text field for a CSS selector.
+	 * Renders a checkbox for each analytics tool, and says that GA4 is
+	 * untested where it is turned on, since the person who turns it on reads
+	 * this page.
+	 *
+	 * @since 1.0.0
+	 */
+	public function render_tools(): void {
+
+		$tools = [
+			'matomo' => [ 'Matomo', $this->settings->matomo() ],
+			'gtag' => [ 'Google Analytics 4', $this->settings->gtag() ],
+		];
+		echo '<fieldset>';
+		foreach ( $tools as $key => [ $label, $on ] ) {
+			printf(
+				'<label><input type="checkbox" name="%s" value="1"%s> %s</label><br>',
+				esc_attr( self::name( $key ) ),
+				checked( $on, true, false ),
+				esc_html( $label ),
+			);
+		}
+		echo '</fieldset>';
+		$this->render_description( __( 'The reports go to the tools ticked, through the tracking code already on the site. The plugin never loads a tool and never calls a consent function, so each tool\'s consent settings decide what reaches it.', 'kntnt-engagement-metrics-wp' ) );
+		printf(
+			'<p class="description"><strong>%s</strong> %s <a href="%s">%s</a></p>',
+			esc_html__( 'Google Analytics 4 is untested.', 'kntnt-engagement-metrics-wp' ),
+			esc_html__( 'The plugin\'s maintainer has not tested it on a real GA4 site. Reports of how it works, and contributions, are welcome:', 'kntnt-engagement-metrics-wp' ),
+			esc_url( self::ISSUES ),
+			esc_html__( 'the plugin\'s issues on GitHub', 'kntnt-engagement-metrics-wp' ),
+		);
+
+	}
+
+	/**
+	 * Renders the GA4 measurement IDs' field.
+	 *
+	 * @since 1.0.0
+	 */
+	public function render_measurement_ids(): void {
+
+		$this->render_text( 'measurement_ids', $this->settings->measurement_ids(), 'G-AB12CD34EF' );
+		$this->render_description( __( 'Optional, for Google Analytics 4: one or more measurement IDs, separated by spaces. Empty means the IDs that the page loads. With IDs, the events go only to those of them that the page loads, and wait until it loads one.', 'kntnt-engagement-metrics-wp' ) );
+
+	}
+
+	/**
+	 * Renders the current user's switch of the overlay, which shows the
+	 * effect of the settings on the measured pages, as a form of its own
+	 * that posts to admin-post.php.
+	 *
+	 * @since 1.0.0
+	 */
+	private function render_overlay(): void {
+
+		echo '<h2>' . esc_html__( 'Overlay', 'kntnt-engagement-metrics-wp' ) . '</h2>';
+		echo '<p>' . esc_html__( 'The overlay shows on the measured pages what the library measures there: the reading zone, covered and credited text, and the metrics as they change, with sliders for the reading speed and the reading zone. It shows only for you, while you are logged in, and your reading is then not reported. Pages that show it are never cached. Ctrl+Shift+D hides it and shows it again.', 'kntnt-engagement-metrics-wp' ) . '</p>';
+
+		// The switch's state, and the button that changes it.
+		$on = Overlay::is_on();
+		echo '<p>' . ( $on ? esc_html__( 'The overlay is on for you.', 'kntnt-engagement-metrics-wp' ) : esc_html__( 'The overlay is off for you.', 'kntnt-engagement-metrics-wp' ) ) . '</p>';
+		printf(
+			'<form action="%s" method="post"><input type="hidden" name="action" value="%s"><input type="hidden" name="overlay" value="%s">',
+			esc_url( admin_url( 'admin-post.php' ) ),
+			esc_attr( Overlay::ACTION ),
+			$on ? 'off' : 'on',
+		);
+		wp_nonce_field( Overlay::ACTION );
+		submit_button( $on ? __( 'Hide the overlay for me', 'kntnt-engagement-metrics-wp' ) : __( 'Show the overlay for me', 'kntnt-engagement-metrics-wp' ), 'secondary', 'kntnt-engagement-metrics-wp-overlay' );
+		echo '</form>';
+
+	}
+
+	/**
+	 * Renders a text field, for a CSS selector or the measurement IDs.
 	 *
 	 * @since 0.1.0
 	 *

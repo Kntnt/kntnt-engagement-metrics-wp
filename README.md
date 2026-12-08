@@ -5,19 +5,21 @@
 [![PHP](https://img.shields.io/badge/PHP-8.4%2B-777bb4.svg)](https://www.php.net/)
 [![Release](https://img.shields.io/github/v/release/Kntnt/kntnt-engagement-metrics-wp?sort=semver)](https://github.com/Kntnt/kntnt-engagement-metrics-wp/releases/latest)
 
-A WordPress plugin that shows which articles your visitors actually read. It puts [Kntnt Engagement Metrics](https://github.com/Kntnt/kntnt-engagement-metrics) on your site and sends the Matomo you already use how long each visitor read, how much of the text, and how far down they scrolled. The scripts are bundled with the plugin, it sets no cookie of its own, and on most themes it works without any settings.
+A WordPress plugin that shows which articles your visitors actually read. It puts [Kntnt Engagement Metrics](https://github.com/Kntnt/kntnt-engagement-metrics) on your site and sends the Matomo you already use how long each visitor read, how much of the text, and how far down they scrolled. It can send the same to Google Analytics 4 instead, or as well, though that is untested. The scripts are bundled with the plugin, it sets no cookie of its own, and on most themes it works without any settings.
 
 ## Description
 
-Page views and time on page say little about reading. A visitor who opens an article and leaves it in a tab can look like a long read, and one who reads it to the end and closes the tab can count as a bounce. Kntnt Engagement Metrics estimates the reading itself: text in the middle of the window earns reading time at a normal reading speed, but only while the visitor is present and not scrolling fast, and each letter earns it once. This plugin puts the library on a WordPress site and connects it to Matomo, where the reports appear as events next to the rest of the site's statistics.
+Page views and time on page say little about reading. A visitor who opens an article and leaves it in a tab can look like a long read, and one who reads it to the end and closes the tab can count as a bounce. Kntnt Engagement Metrics estimates the reading itself: text in the middle of the window earns reading time at a normal reading speed, but only while the visitor is present and not scrolling fast, and each letter earns it once. This plugin puts the library on a WordPress site and connects it to Matomo, where the reports appear as events next to the rest of the site's statistics, or to Google Analytics 4.
 
 ### Key features
 
 - **Reading, not page views.** For each page view, the library measures the reading time, the share of the text that was read, and how far down the text the visitor scrolled. It measures the text alone, not menus, sidebars or footers.
 - **Reports in your Matomo.** Milestones such as `read 50%` and `scroll 75%`, and the reading time, arrive as events in the category `Reading`, with the page's title as the event name. Matomo's classic tracking code and Matomo Tag Manager both work.
-- **Consent stays with Matomo.** The plugin never loads Matomo and never calls a consent function. The library sets no cookie and stores nothing in the browser.
-- **Nothing from a CDN.** Both scripts are bundled with the plugin and load from your own site.
+- **Or in Google Analytics 4, untested.** The same milestones arrive in GA4 as events such as `read_50pct` and `scroll_75pct`. The plugin's maintainer has no GA4 site and has not tested it on one (see *Limitations*).
+- **Consent stays with the analytics tool.** The plugin never loads Matomo or GA4 and never calls a consent function. The library sets no cookie and stores nothing in the browser.
+- **Nothing from a CDN.** The scripts are bundled with the plugin and load from your own site.
 - **Only where it matters.** The scripts are added only to single posts and pages, or the post types you choose, and never for logged-in users, so editors reading their own texts are not counted.
+- **See what is measured.** Those who manage the settings can turn on the library's overlay for themselves, which shows on your own pages the reading zone, the text that is covered or credited, and the metrics as they change. Visitors never get it.
 - **Safe from optimisation plugins.** The scripts are kept out of the JavaScript optimisations of LiteSpeed Cache, WP Rocket and Perfmatters, which would otherwise break them.
 - **Updates like any other plugin.** New versions are offered on WordPress's Updates page, from the plugin's GitHub releases.
 
@@ -27,11 +29,11 @@ Matomo counts page views and the time between them. Neither says whether the tex
 
 ### How this plugin helps
 
-The library treats the middle of the window as where reading happens. Text there earns reading time at a set reading speed while the page is visible, the visitor is present, and the visitor is not scrolling fast. Text that has earned its time does not earn it again, so a tab left open earns at most one window of text. From this it reports milestones of reading time, reading ratio and scroll depth, and the reading time added each time the page is hidden. The plugin adds the two script tags to the right pages with your settings, keeps them out of the way of optimisation plugins, and leaves everything else to Matomo.
+The library treats the middle of the window as where reading happens. Text there earns reading time at a set reading speed while the page is visible, the visitor is present, and the visitor is not scrolling fast. Text that has earned its time does not earn it again, so a tab left open earns at most one window of text. From this it reports milestones of reading time, reading ratio and scroll depth, and the reading time added each time the page is hidden. The plugin adds the script tags to the right pages with your settings, keeps them out of the way of optimisation plugins, and leaves everything else to the analytics tool.
 
 ### Limitations
 
-- **Matomo only.** The library also has an add-on for Google Analytics 4, but this plugin does not install it.
+- **Google Analytics 4 is untested.** The plugin installs the library's GA4 add-on when GA4 is ticked, but its maintainer has no GA4 site and has not tested it on one. The add-on is tested in the library against a stand-in for Google's tag, as the plugin is here. If you use it, please [report how it works](https://github.com/Kntnt/kntnt-engagement-metrics-wp/issues); contributions are welcome.
 - **An estimate.** The reading speed is an assumption, 1100 letters per minute by default. Below your readers' pace, it keeps the reading time about right but gives too low a reading ratio; above it, it gives too low a reading time. The library counts too little rather than too much. The [library's README](https://github.com/Kntnt/kntnt-engagement-metrics#reading-speed-per-script) explains this, and how to estimate your readers' pace from the reports.
 - **Some themes need a setting.** Without an `<article>` or a `<main>` element, the library measures the whole page as text, menus and footers included, until you set the text root.
 - **Old browsers are not measured.** The library needs a browser from about the last two years. In an older one it measures nothing and raises no error.
@@ -40,7 +42,7 @@ The library treats the middle of the window as where reading happens. Text there
 
 - **WordPress** 6.4 or later. Since 6.4, every script tag WordPress prints passes through the filter that gives the core's tag its `data-` attributes.
 - **PHP** 8.4 or later. On an older PHP the plugin deactivates itself and says why in the admin.
-- **Matomo's tracking code** on the site, from Matomo's own snippet or from a Matomo Tag Manager container whose Matomo configuration registers a default tracker.
+- **An analytics tool's tracking code** on the site: Matomo's, from Matomo's own snippet or from a Matomo Tag Manager container whose Matomo configuration registers a default tracker, or Google's tag for GA4, from `gtag.js` or Google Tag Manager.
 
 The plugin is not in the WordPress.org directory. It is distributed through its GitHub releases and updates itself from there.
 
@@ -64,8 +66,10 @@ All settings are on **Settings → Engagement Metrics**, for users who can manag
 | Exclude | empty | A CSS selector for text inside the text root that is not measured, such as `.related, .comments`. Empty means the library's default, `table, nav, form`, which leaves out tables, navigation and forms. A selector of your own replaces it, so write `table, nav, form, .related, .comments` to keep them left out. |
 | Reading speed | empty | Letters per minute. Letters are letters and digits; spaces and punctuation are not counted. Empty means the library's default, 1100, the rate for English. The [library's README](https://github.com/Kntnt/kntnt-engagement-metrics#reading-speed-per-script) lists rates for other languages and scripts, and explains how to estimate your own readers' pace from the reports. |
 | Post types | Posts and Pages | The public post types whose singular views are measured. Tick a custom post type to measure it too. |
+| Analytics tools | Matomo | The tools the reports go to: Matomo, Google Analytics 4, both or neither. Only the add-ons of the tools ticked are loaded. GA4 is untested (see *Limitations*). |
+| GA4 measurement IDs | empty | One or more GA4 measurement IDs, such as `G-AB12CD34EF`, separated by spaces. Empty means the IDs that the page loads. With IDs, the events go only to those of them that the page loads, and wait until it loads one, so an ID that the page never loads gets nothing. |
 
-Each setting becomes a `data-` attribute on the core's tag (`data-root`, `data-exclude`, `data-reading-speed`), and only when it is set, so the library's own default applies otherwise. Deleting the plugin removes the option, and the updater's cached release with it.
+The first three settings become `data-` attributes on the core's tag (`data-root`, `data-exclude`, `data-reading-speed`), and the measurement IDs one on the GA4 add-on's tag (`data-measurement-id`), each only when it is set, so the library's own default applies otherwise. Deleting the plugin removes the option, each user's switch of the overlay, and the updater's cached release.
 
 ### What Matomo receives
 
@@ -80,21 +84,52 @@ Nothing is sent before 10 seconds of reading time, so a visitor who did not read
 
 Each milestone is sent once per page view. In Matomo, under **Behaviour → Events**, the category `Reading` lists these actions. The event names under an action, such as `read 50%`, show which pages were read at least halfway and how often. The total value of `read time` is the total reading time, in seconds. The [library's README](https://github.com/Kntnt/kntnt-engagement-metrics#names-in-matomo-and-ga4) describes the events and how to read them.
 
+### What GA4 receives
+
+As for Matomo, nothing is sent before 10 seconds of reading time. After that, the GA4 add-on sends these events, each with the parameters `reading_time`, in seconds, and `reading_ratio` and `scroll_depth`, in percent, all whole numbers. It never sends the page's title or any of its text.
+
+| Report | Event name | Extra parameter |
+|---|---|---|
+| Reading time milestones | `read_10s`, `read_30s`, `read_60s`, `read_120s`, `read_300s` | none |
+| Reading ratio milestones | `read_25pct`, `read_50pct`, `read_75pct`, `read_90pct` | none |
+| Scroll depth milestones | `scroll_25pct`, `scroll_50pct`, `scroll_75pct`, `scroll_100pct` | none |
+| Summary, each time the page is hidden | `read_time` | `read_seconds`, the whole seconds of reading time added since the last summary |
+
+The add-on sends to the IDs that the page loads, or to those of the measurement IDs set that it loads. It calls `gtag()` when the page has it, and otherwise pushes to the data layer, as Google's snippet does. The [library's README](https://github.com/Kntnt/kntnt-engagement-metrics#names-in-matomo-and-ga4) describes the events.
+
+### Overlay
+
+The library's overlay shows what it measures on a page: the reading zone as a band, the text that is covered, and the text that has been credited, with the metrics as they change and sliders for the reading speed and the reading zone. It is how to see the effect of the settings, such as the text root, on your own articles, with their fonts, fixed headers and banners.
+
+Turn it on under **Settings → Engagement Metrics**, below the settings, with **Show the overlay for me**. It then shows on the measured views, for you alone, while you are logged in. Ctrl+Shift+D hides it and shows it again. **Hide the overlay for me** turns it off. Only users who can manage options can turn it on, and only for themselves.
+
+While the overlay shows, the page gets the core and the overlay but no analytics add-on, so your own reading is not reported. A page cache that stores pages for logged-in users, as LiteSpeed Cache and WP Rocket can, may go on serving you a page it stored before you turned the overlay on; purge it, and the overlay shows.
+
+**Visitors never get it.** The overlay is a developer tool, never to be loaded in production, so a page that shows it must never be stored in a page cache that serves visitors. The plugin prints its tag only for the logged-in user who turned it on, and a page with it tells every cache not to store it: it defines `DONOTCACHEPAGE`, WordPress's usual signal for that, and sends WordPress's headers against caching, `Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private`. The page caches the plugin's users run respect the signal, by their source:
+
+| Plugin | How it respects `DONOTCACHEPAGE` | Source |
+|---|---|---|
+| LiteSpeed Cache | Its header to the LiteSpeed server is `X-LiteSpeed-Cache-Control: no-cache`, whatever else it would have cached the page as, also with logged-in users cached. It decides at the end of the page, so the constant counts wherever the page defines it. | `src/control.cls.php`, `Control::output()`, called from the output buffer's `Core::send_headers_force()` in `src/core.cls.php`, version 7.9.4. |
+| WP Rocket | It does not cache the page, whatever its settings for logged-in users, including the cache it can share between them. It decides on the finished page. | `inc/classes/Buffer/class-tests.php`, `Tests::can_process_buffer()` and `has_donotcachepage()`, called from the output buffer's `Cache::maybe_process_buffer()` in `inc/classes/Buffer/class-cache.php`, version 3.24.3. |
+| Perfmatters | Caches no pages. | |
+
+Each lets a site override the constant on purpose, with the filter `litespeed_const_DONOTCACHEPAGE` or `rocket_override_donotcachepage`; a site that does so for every page should not turn the overlay on. Neither runs in the plugin's tests: LiteSpeed's page cache needs a LiteSpeed server, and WP Rocket is premium. The tests show that a visitor's page has no overlay, and that a page with it carries both signals.
+
 ### Optimisation plugins
 
-The core reads its settings from its own script tag while it runs, through `document.currentScript`. Plugins that minify, combine, defer or delay scripts can drop the `data-` attributes, break `document.currentScript`, or hold the start back until the visitor clicks or scrolls. The plugin therefore keeps both of its scripts out of every JavaScript optimisation of these three plugins, by each one's documented attributes and filters. No setting in them is needed.
+The core and the GA4 add-on read their settings from their own script tags while they run, through `document.currentScript`. Plugins that minify, combine, defer or delay scripts can drop the `data-` attributes, break `document.currentScript`, or hold the start back until the visitor clicks or scrolls. The plugin therefore keeps each of its scripts out of every JavaScript optimisation of these three plugins, by each one's documented attributes and filters. No setting in them is needed.
 
 | Plugin | What the plugin does | Source |
 |---|---|---|
-| LiteSpeed Cache | Adds `data-no-optimize="1"` and `data-no-defer="1"` to both tags. They keep them out of JS Minify, JS Combine, Load JS Deferred and its Delayed mode, also in Guest Mode. | Its source, `src/optimize.cls.php`, `Optimize::_parse_js()` and `_js_defer()`, version 7.9.4. Verified in a real WordPress with all four settings on. |
-| WP Rocket | Adds `nowprocket` (Delay JavaScript Execution) and `data-no-minify="1"` (Minify and Combine JavaScript) to both tags, and both file names to the filters `rocket_exclude_js`, `rocket_exclude_defer_js` and `rocket_delay_js_exclusions`. Load JavaScript Deferred already skips a tag with `defer`. | [Delay JavaScript Execution](https://docs.wp-rocket.me/article/1349-delay-javascript-execution), [Minify and combine](https://docs.wp-rocket.me/article/1351-js-minify-combine), and its source, version 3.24.3. Not installed in a test: it is premium. |
-| Perfmatters | Adds both file names to the filters `perfmatters_minify_js_exclusions`, `perfmatters_defer_js_exclusions` and `perfmatters_delay_js_exclusions`. It documents no attribute. | [Perfmatters' filters](https://perfmatters.io/docs/filters/). Not installed in a test: it is premium. |
+| LiteSpeed Cache | Adds `data-no-optimize="1"` and `data-no-defer="1"` to each tag. They keep them out of JS Minify, JS Combine, Load JS Deferred and its Delayed mode, also in Guest Mode. | Its source, `src/optimize.cls.php`, `Optimize::_parse_js()` and `_js_defer()`, version 7.9.4. Verified in a real WordPress with all four settings on. |
+| WP Rocket | Adds `nowprocket` (Delay JavaScript Execution) and `data-no-minify="1"` (Minify and Combine JavaScript) to each tag, and each file name to the filters `rocket_exclude_js`, `rocket_exclude_defer_js` and `rocket_delay_js_exclusions`. Load JavaScript Deferred already skips a tag with `defer`. | [Delay JavaScript Execution](https://docs.wp-rocket.me/article/1349-delay-javascript-execution), [Minify and combine](https://docs.wp-rocket.me/article/1351-js-minify-combine), and its source, version 3.24.3. Not installed in a test: it is premium. |
+| Perfmatters | Adds each file name to the filters `perfmatters_minify_js_exclusions`, `perfmatters_defer_js_exclusions` and `perfmatters_delay_js_exclusions`. It documents no attribute. | [Perfmatters' filters](https://perfmatters.io/docs/filters/). Not installed in a test: it is premium. |
 
-Another plugin that optimises scripts, such as Autoptimize, or a service such as Cloudflare's Rocket Loader, needs the two files, `kntnt-engagement-metrics.min.js` and `kntnt-engagement-metrics-matomo.min.js`, excluded by hand.
+Another plugin that optimises scripts, such as Autoptimize, or a service such as Cloudflare's Rocket Loader, needs the plugin's files, `kntnt-engagement-metrics.min.js`, `kntnt-engagement-metrics-matomo.min.js`, `kntnt-engagement-metrics-gtag.min.js` and `kntnt-engagement-metrics-overlay.min.js`, excluded by hand.
 
 ### Privacy
 
-The plugin adds two scripts to the head of the measured pages, both with `defer` and both loaded from your own site: the core, `kntnt-engagement-metrics.min.js`, which measures, and the Matomo add-on, `kntnt-engagement-metrics-matomo.min.js`, which passes the core's reports to Matomo. The core sends nothing anywhere, sets no cookie and stores nothing in the browser. The add-on uses the Matomo on the page, sends only after Matomo has loaded and applied its settings, and never calls a consent function. If the visitor's consent keeps Matomo from loading, the events wait and are dropped when the visitor leaves. A consent tool such as Real Cookie Banner therefore needs no rule for the two files; its rule for Matomo decides what reaches Matomo.
+The plugin adds scripts to the head of the measured pages, each with `defer` and loaded from your own site: the core, `kntnt-engagement-metrics.min.js`, which measures, and the add-on of each analytics tool ticked, which passes the core's reports to it: `kntnt-engagement-metrics-matomo.min.js` for Matomo and `kntnt-engagement-metrics-gtag.min.js` for GA4. The core sends nothing anywhere, sets no cookie and stores nothing in the browser. Each add-on uses the tool already on the page and never calls a consent function. The Matomo add-on sends only after Matomo has loaded and applied its settings. If the visitor's consent keeps Matomo from loading, the events wait and are dropped when the visitor leaves. The GA4 add-on sends names and whole numbers, never the page's title or text, and only to IDs that the page has loaded, so a site that holds Google's tag back until consent holds the events back too. A consent tool such as Real Cookie Banner therefore needs no rule for these files; its rules for the tools decide what reaches them. The overlay is never on a visitor's page (see *Overlay*).
 
 The only request the plugin itself makes is the update check against GitHub, described under *Installation*.
 
@@ -102,7 +137,11 @@ The only request the plugin itself makes is the update check against GitHub, des
 
 #### Why do I see no events from my own visits?
 
-Logged-in users are not measured, so editors do not count their own reading. Nothing is sent either before 10 seconds of reading time. Log out, or use a private window, and read for a while.
+Logged-in users are not measured, so editors do not count their own reading, and neither is a user with the overlay on. Nothing is sent either before 10 seconds of reading time. Log out, or use a private window, and read for a while.
+
+#### How do I see what the library measures on my pages?
+
+Turn on the overlay for yourself under **Settings → Engagement Metrics** (see *Overlay*), and open an article.
 
 #### My theme has neither `<article>` nor `<main>`. What do I set?
 
@@ -122,7 +161,7 @@ Yes, with the filter `kntnt_engagement_metrics_wp_attributes`, under *Extending*
 
 #### Can it report to Google Analytics?
 
-Not this plugin. The library has an add-on for GA4, which can be installed on a site with script tags, as the [library's README](https://github.com/Kntnt/kntnt-engagement-metrics) describes.
+Yes, to Google Analytics 4: tick it under *Analytics tools*. It is untested on a real GA4 site, so please [report how it works](https://github.com/Kntnt/kntnt-engagement-metrics-wp/issues).
 
 ## Questions, bugs, and feature requests
 
@@ -134,7 +173,7 @@ The plugin has two filters, both named `kntnt_engagement_metrics_wp_*`.
 
 ### `kntnt_engagement_metrics_wp_measure`
 
-Decides whether a request gets the two script tags. It receives `true` for a singular view of a selected post type on the front end, not a feed, for a visitor who is not logged in, and `false` otherwise.
+Decides whether a request is measured, and so gets the core and the add-ons of the tools ticked. It receives `true` for a singular view of a selected post type on the front end, not a feed, for a visitor who is not logged in, and `false` otherwise. It has no say over the overlay, which shows on those views for the user who turned it on, whatever the filter says.
 
 ```php
 // Measure the blog's front page too.
@@ -204,7 +243,7 @@ npm run test:e2e                    # installs the plugin as bin/build-release-a
 bash test/e2e/site.sh destroy       # deletes the project and its directory
 ```
 
-The site's mu-plugin, `test/e2e/site/e2e-site.php`, adds a `magasin` post type, a stub of Matomo, and the content. Once the site is made, WordPress makes no request outside the machine (`WP_HTTP_BLOCK_EXTERNAL`), and the suite aborts every request the browser makes to another host. Playwright's fake clock fast-forwards the reading time.
+The site's mu-plugin, `test/e2e/site/e2e-site.php`, adds a `magasin` post type, stubs of Matomo and GA4, a mark of a page that asked not to be cached, and the content. Once the site is made, WordPress makes no request outside the machine (`WP_HTTP_BLOCK_EXTERNAL`), and the suite aborts every request the browser makes to another host. Playwright's fake clock fast-forwards the reading time.
 
 ### Translations
 

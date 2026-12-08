@@ -8,15 +8,15 @@ msgstr ""
 "Last-Translator: Kntnt <info@kntnt.se>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-08T07:55:34+00:00\n"
-"Project-Id-Version: Kntnt Engagement Metrics 0.2.0\n"
+"POT-Creation-Date: 2026-12-08T18:05:21+00:00\n"
+"Project-Id-Version: Kntnt Engagement Metrics 0.2.1\n"
 "Report-Msgid-Bugs-To: \n"
 "X-Domain: kntnt-engagement-metrics-wp\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: kntnt-engagement-metrics-wp.php:3
-#: classes/Settings_Page.php:96
+#: classes/Settings_Page.php:107
 msgid "Kntnt Engagement Metrics"
 msgstr ""
 
@@ -27,7 +27,7 @@ msgstr ""
 
 #. Description of the plugin
 #: kntnt-engagement-metrics-wp.php:5
-msgid "Estimates how long visitors actually read a page's text, and how much of it, and reports it to the site's Matomo."
+msgid "Estimates how long visitors actually read a page's text, and how much of it, and reports it to the site's Matomo or Google Analytics 4."
 msgstr ""
 
 #. Author of the plugin
@@ -40,54 +40,114 @@ msgstr ""
 msgid "https://www.kntnt.se/"
 msgstr ""
 
-#: classes/Settings.php:203
+#: classes/Overlay.php:74
+msgid "Sorry, you are not allowed to change these settings."
+msgstr ""
+
+#: classes/Settings.php:263
 msgid "The reading speed must be a whole number of letters per minute, greater than 0. The previous value is kept."
 msgstr ""
 
-#: classes/Settings_Page.php:74
+#: classes/Settings.php:328
+msgid "A GA4 measurement ID begins with G- and goes on with letters and digits, such as G-AB12CD34EF. The previous IDs are kept."
+msgstr ""
+
+#: classes/Settings_Page.php:83
 msgid "Text root"
 msgstr ""
 
-#: classes/Settings_Page.php:75
+#: classes/Settings_Page.php:84
 msgid "Exclude"
 msgstr ""
 
-#: classes/Settings_Page.php:76
+#: classes/Settings_Page.php:85
 msgid "Reading speed"
 msgstr ""
 
-#: classes/Settings_Page.php:77
+#: classes/Settings_Page.php:86
 msgid "Post types"
 msgstr ""
 
-#: classes/Settings_Page.php:97
+#: classes/Settings_Page.php:87
+msgid "Analytics tools"
+msgstr ""
+
+#: classes/Settings_Page.php:88
+msgid "GA4 measurement IDs"
+msgstr ""
+
+#: classes/Settings_Page.php:108
 msgid "Engagement Metrics"
 msgstr ""
 
-#: classes/Settings_Page.php:127
-msgid "Kntnt Engagement Metrics estimates how long each visitor actually read a page's text, and how much of it, and reports it to the site's Matomo as events in the category Reading. It measures singular views of the post types ticked below, for visitors who are not logged in."
+#: classes/Settings_Page.php:141
+msgid "Kntnt Engagement Metrics estimates how long each visitor actually read a page's text, and how much of it, and reports it to the analytics tools ticked below: to Matomo as events in the category Reading, and to Google Analytics 4 as events such as read_50pct. It measures singular views of the post types ticked below, for visitors who are not logged in."
 msgstr ""
 
 #. translators: 1: The bundled library's version. 2: The commit it was built from.
-#: classes/Settings_Page.php:133
+#: classes/Settings_Page.php:147
 #, php-format
 msgid "Bundled library: version %1$s, commit %2$s."
 msgstr ""
 
-#: classes/Settings_Page.php:150
+#: classes/Settings_Page.php:164
 msgid "A CSS selector for the part of the page that holds the text. Empty means the first <article>, else the first <main>, else the whole page. If the theme has neither <article> nor <main>, set it, or menus, sidebars and footers are measured as text."
 msgstr ""
 
-#: classes/Settings_Page.php:162
+#: classes/Settings_Page.php:176
 msgid "A CSS selector for text inside the text root that is not measured, such as related posts or comments. Empty means the library's default, table, nav, form, which leaves out tables, navigation and forms. A selector of your own replaces it, so add table, nav, form to it to keep them left out."
 msgstr ""
 
-#: classes/Settings_Page.php:179
+#: classes/Settings_Page.php:193
 msgid "Letters per minute. Letters are letters and digits; spaces and punctuation are not counted. Empty means the library's default, 1100, the rate for English."
 msgstr ""
 
-#: classes/Settings_Page.php:203
+#: classes/Settings_Page.php:217
 msgid "Singular views of the ticked post types are measured."
+msgstr ""
+
+#: classes/Settings_Page.php:244
+msgid "The reports go to the tools ticked, through the tracking code already on the site. The plugin never loads a tool and never calls a consent function, so each tool's consent settings decide what reaches it."
+msgstr ""
+
+#: classes/Settings_Page.php:247
+msgid "Google Analytics 4 is untested."
+msgstr ""
+
+#: classes/Settings_Page.php:248
+msgid "The plugin's maintainer has not tested it on a real GA4 site. Reports of how it works, and contributions, are welcome:"
+msgstr ""
+
+#: classes/Settings_Page.php:250
+msgid "the plugin's issues on GitHub"
+msgstr ""
+
+#: classes/Settings_Page.php:263
+msgid "Optional, for Google Analytics 4: one or more measurement IDs, separated by spaces. Empty means the IDs that the page loads. With IDs, the events go only to those of them that the page loads, and wait until it loads one."
+msgstr ""
+
+#: classes/Settings_Page.php:276
+msgid "Overlay"
+msgstr ""
+
+#: classes/Settings_Page.php:277
+msgid "The overlay shows on the measured pages what the library measures there: the reading zone, covered and credited text, and the metrics as they change, with sliders for the reading speed and the reading zone. It shows only for you, while you are logged in, and your reading is then not reported. Pages that show it are never cached. Ctrl+Shift+D hides it and shows it again."
+msgstr ""
+
+#: classes/Settings_Page.php:281
+msgid "The overlay is on for you."
+msgstr ""
+
+#: classes/Settings_Page.php:281
+msgid "The overlay is off for you."
+msgstr ""
+
+#: classes/Settings_Page.php:289
+msgid "Hide the overlay for me"
+msgstr ""
+
+#: classes/Settings_Page.php:289
+msgid "Show the overlay for me"
 msgstr ""
 
 #. translators: 1: required PHP version, 2: the server's PHP version

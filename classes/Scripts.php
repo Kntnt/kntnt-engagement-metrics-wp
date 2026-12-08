@@ -16,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Enqueues the core and the Matomo add-on.
+ * Enqueues the core and the add-ons for a visitor, and the core and the
+ * overlay for a user who turned the overlay on.
  *
  * Each handle is also its file's name in the build's directory under `js/`,
  * and gives its tag the id `<handle>-js`.
@@ -40,6 +41,20 @@ final readonly class Scripts {
 	public const string MATOMO = 'kntnt-engagement-metrics-matomo';
 
 	/**
+	 * The GA4 add-on's handle.
+	 *
+	 * @since 1.0.0
+	 */
+	public const string GTAG = 'kntnt-engagement-metrics-gtag';
+
+	/**
+	 * The overlay's handle.
+	 *
+	 * @since 1.0.0
+	 */
+	public const string OVERLAY = 'kntnt-engagement-metrics-overlay';
+
+	/**
 	 * Keeps what the tags are built from.
 	 *
 	 * @since 0.1.0
@@ -50,7 +65,13 @@ final readonly class Scripts {
 	public function __construct( private Settings $settings, private string $plugin_file ) {}
 
 	/**
-	 * Enqueues both files, deferred, in the head.
+	 * Enqueues the files the request gets, deferred, in the head: the core,
+	 * the add-ons of the tools that are on when it is measured, and the
+	 * overlay when it shows it.
+	 *
+	 * A user who turned the overlay on is logged in, and so not measured
+	 * unless a filter says otherwise, so the overlay comes without the
+	 * add-ons: the user's own reading reaches no analytics tool.
 	 *
 	 * Deferred, because the core starts once the document has been parsed
 	 * anyway; in the head, so the browser fetches them early.
@@ -64,12 +85,23 @@ final readonly class Scripts {
 	 */
 	public function enqueue(): void {
 
-		if ( ! $this->should_measure() ) {
+		$measure = $this->should_measure();
+		$overlay = $this->shows_overlay();
+		if ( ! $measure && ! $overlay ) {
 			return;
 		}
 
+		$add_ons = array_keys(
+			array_filter(
+				[
+					self::MATOMO => $this->settings->matomo(),
+					self::GTAG => $this->settings->gtag(),
+				],
+			),
+		);
+		$handles = [ self::CORE, ...( $measure ? $add_ons : [] ), ...( $overlay ? [ self::OVERLAY ] : [] ) ];
 		$build = Library::version();
-		foreach ( [ self::CORE, self::MATOMO ] as $handle ) {
+		foreach ( $handles as $handle ) {
 			wp_enqueue_script(
 				$handle,
 				plugins_url( "js/{$build}/{$handle}.min.js", $this->plugin_file ),
@@ -85,23 +117,48 @@ final readonly class Scripts {
 	}
 
 	/**
-	 * Adds the settings to the core's tag as its data- attributes.
+	 * Tells every page cache not to store a page that shows the overlay, so
+	 * that no visitor ever gets one: with `DONOTCACHEPAGE`, which the page
+	 * caches of WordPress plugins read, and with HTTP headers against
+	 * caching, which other caches read.
+	 *
+	 * Hooked to `template_redirect`, the first hook at which the view is
+	 * known and the headers are still to be sent.
+	 *
+	 * @since 1.0.0
+	 */
+	public function prevent_caching(): void {
+
+		if ( ! $this->shows_overlay() ) {
+			return;
+		}
+
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		nocache_headers();
+
+	}
+
+	/**
+	 * Adds the settings to the core's tag, and the measurement IDs to the GA4
+	 * add-on's, as their data- attributes.
 	 *
 	 * Hooked to `wp_script_attributes`, which every script tag passes
-	 * through; the core's is known by its id.
+	 * through; each tag is known by its id.
 	 *
 	 * @since 0.1.0
 	 *
 	 * @param array<string, mixed> $attributes A script tag's attributes.
-	 * @return array<string, mixed> The attributes, with the core's settings.
+	 * @return array<string, mixed> The attributes, with the tag's settings.
 	 */
 	public function add_attributes( array $attributes ): array {
 
-		if ( ( $attributes['id'] ?? null ) !== self::CORE . '-js' ) {
-			return $attributes;
-		}
-
-		return [ ...$attributes, ...$this->data_attributes() ];
+		return match ( $attributes['id'] ?? null ) {
+			self::CORE . '-js' => [ ...$attributes, ...$this->data_attributes() ],
+			self::GTAG . '-js' => [ ...$attributes, ...array_filter( [ 'data-measurement-id' => $this->settings->measurement_ids() ] ) ],
+			default => $attributes,
+		};
 
 	}
 
@@ -152,14 +209,26 @@ final readonly class Scripts {
 	}
 
 	/**
-	 * Decides whether the request is measured: a singular view of a selected
-	 * post type on the front end, not a feed, for a visitor who is not
-	 * logged in.
+	 * Decides whether the overlay shows: on a view that the settings select,
+	 * for a user who turned it on.
+	 *
+	 * The filter of the decision to measure has no say, since it decides
+	 * what visitors get.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool True to show the overlay.
+	 */
+	private function shows_overlay(): bool {
+		return $this->is_selected_view() && Overlay::is_on();
+	}
+
+	/**
+	 * Decides whether the request is measured: a selected view, for a
+	 * visitor who is not logged in.
 	 *
 	 * Logged-in users are left out so that editors reading their own texts
-	 * are not counted as readers. Feeds and the admin are ruled out by name,
-	 * so that the decision the filter receives means what it says wherever it
-	 * is made: a single post's comment feed is a singular view too.
+	 * are not counted as readers.
 	 *
 	 * @since 0.1.0
 	 *
@@ -167,10 +236,7 @@ final readonly class Scripts {
 	 */
 	private function should_measure(): bool {
 
-		// With no post type selected nothing is measured; is_singular() with
-		// an empty list would instead pass every singular view.
-		$post_types = $this->settings->post_types();
-		$measure = $post_types !== [] && ! is_admin() && ! is_feed() && ! is_user_logged_in() && is_singular( $post_types );
+		$measure = $this->is_selected_view() && ! is_user_logged_in();
 
 		/**
 		 * Filters whether the request is measured, that is, gets the script
@@ -183,6 +249,27 @@ final readonly class Scripts {
 		 *                      is not logged in.
 		 */
 		return (bool) apply_filters( 'kntnt_engagement_metrics_wp_measure', $measure );
+
+	}
+
+	/**
+	 * Decides whether the view is one the settings select: a singular view of
+	 * a selected post type on the front end, not a feed.
+	 *
+	 * Feeds and the admin are ruled out by name, so that the decision the
+	 * measure filter receives means what it says wherever it is made: a
+	 * single post's comment feed is a singular view too.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool True for a selected view.
+	 */
+	private function is_selected_view(): bool {
+
+		// With no post type selected no view is; is_singular() with an empty
+		// list would instead pass every singular view.
+		$post_types = $this->settings->post_types();
+		return $post_types !== [] && ! is_admin() && ! is_feed() && is_singular( $post_types );
 
 	}
 

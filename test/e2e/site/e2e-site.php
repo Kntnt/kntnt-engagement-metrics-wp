@@ -4,9 +4,10 @@
  * Description: Test fixtures for the end-to-end suite. Never install it anywhere but the throwaway test site.
  *
  * Gives the throwaway site what the suite needs and a real site has of its
- * own: a custom post type like the client's, a stand-in for Matomo, a
- * script for LiteSpeed Cache to optimise, and a WP-CLI command that seeds
- * the content.
+ * own: a custom post type like the client's, stand-ins for Matomo and GA4, a
+ * script for LiteSpeed Cache to optimise, a mark of a page that the page
+ * caches are told not to store, and a WP-CLI command that seeds the
+ * content.
  *
  * @package Kntnt\Engagement_Metrics_WP
  */
@@ -56,6 +57,39 @@ add_action(
 		);
 	},
 	1,
+);
+
+// The GA4 stub of the library's docs/testing-strategy.md, *Analytics stubs*:
+// gtag() pushing to the data layer, as Google's snippet defines it, and one
+// measurement ID loaded, which the GA4 add-on finds among the keys of
+// `google_tag_manager`. Google's tag is unneeded, so only what the add-on
+// reads is here, kept out of LiteSpeed Cache's optimisation as Matomo's is.
+add_action(
+	'wp_head',
+	static function (): void {
+		wp_print_inline_script_tag(
+			"window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };\n" .
+			"window.google_tag_manager = { 'G-E2E0000001': {} };",
+			[
+				'id' => 'e2e-gtag-stub',
+				'data-no-optimize' => '1',
+				'data-no-defer' => '1',
+			],
+		);
+	},
+	1,
+);
+
+// Marks a page that asked the page caches not to store it, with
+// DONOTCACHEPAGE, which no header shows on a server without a page cache.
+// The footer comes after `template_redirect`, where the plugin decides.
+add_action(
+	'wp_footer',
+	static function (): void {
+		if ( defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE ) {
+			echo '<meta name="e2e-donotcachepage" content="1">';
+		}
+	},
 );
 
 // A core script that LiteSpeed Cache's defaults do not exclude, so a test can

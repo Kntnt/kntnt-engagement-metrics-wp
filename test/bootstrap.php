@@ -5,9 +5,14 @@
  *
  * A test sets the request in `$GLOBALS['kntnt_em_test']`: `options`,
  * `logged_in`, `admin`, `feed`, and `singular`, the post type of the singular
- * view or null for any other view. The stand-ins keep what the plugin
- * registers there too: `hooks`, `scripts`, `settings`, `settings_errors` and
- * `options_pages`. For the updater, `site_transients` holds the site
+ * view or null for any other view. The logged-in user is `user_id`, with the
+ * capabilities in `caps` and the meta in `user_meta`, by user and key, and
+ * `nonce` says whether the request's nonce is valid. The stand-ins keep what
+ * the plugin registers there too: `hooks`, `scripts`, `settings`,
+ * `settings_errors` and `options_pages`, and what it does: `nocache`, true
+ * once it has sent the headers against caching. `wp_die()` and
+ * `wp_safe_redirect()` throw a `Kntnt_Em_Test_Exit`, which stands for the end
+ * of the request. For the updater, `site_transients` holds the site
  * transients, `http` the answer to the next request, as a `WP_Error` or an
  * array with `code` and `body`, and `requests` the addresses requested.
  *
@@ -36,11 +41,35 @@ function kntnt_em_test_reset( array $state = [] ): void {
 		'http' => [ 'code' => 404, 'body' => '' ],
 		'requests' => [],
 		'logged_in' => false,
+		'user_id' => 0,
+		'caps' => [],
+		'user_meta' => [],
+		'nonce' => true,
+		'nocache' => false,
 		'admin' => false,
 		'feed' => false,
 		'singular' => 'post',
 		...$state,
 	];
+}
+
+/**
+ * Stands for the end of a request, by `wp_die()` or after a redirect, so that
+ * a test can see how a request ended without exiting.
+ */
+final class Kntnt_Em_Test_Exit extends Exception {
+
+	/**
+	 * Keeps how the request ended.
+	 *
+	 * @param string $how      `die` or `redirect`.
+	 * @param string $detail   The message, or the address redirected to.
+	 * @param int    $response The HTTP status.
+	 */
+	public function __construct( public readonly string $how, public readonly string $detail, public readonly int $response ) {
+		parent::__construct( "{$how}: {$detail}" );
+	}
+
 }
 
 kntnt_em_test_reset();
@@ -134,6 +163,175 @@ function delete_option( string $name ): bool {
  */
 function is_user_logged_in(): bool {
 	return $GLOBALS['kntnt_em_test']['logged_in'];
+}
+
+/**
+ * Stands in for WordPress's current user's id.
+ *
+ * @return int The id, or 0 when nobody is logged in.
+ */
+function get_current_user_id(): int {
+	return $GLOBALS['kntnt_em_test']['logged_in'] ? $GLOBALS['kntnt_em_test']['user_id'] : 0;
+}
+
+/**
+ * Stands in for WordPress's capability check of the current user.
+ *
+ * @param string $capability The capability.
+ * @param mixed  ...$args    Ignored.
+ *
+ * @return bool True when the user is logged in and has it.
+ */
+function current_user_can( string $capability, mixed ...$args ): bool {
+	return $GLOBALS['kntnt_em_test']['logged_in'] && in_array( $capability, $GLOBALS['kntnt_em_test']['caps'], true );
+}
+
+/**
+ * Stands in for WordPress's user meta, read as a single value.
+ *
+ * @param int    $user_id The user.
+ * @param string $key     The key.
+ * @param bool   $single  Ignored: always a single value.
+ *
+ * @return mixed The value, or '' when there is none.
+ */
+function get_user_meta( int $user_id, string $key = '', bool $single = false ): mixed {
+	return $GLOBALS['kntnt_em_test']['user_meta'][ $user_id ][ $key ] ?? '';
+}
+
+/**
+ * Stands in for WordPress's user meta writer.
+ *
+ * @param int    $user_id The user.
+ * @param string $key     The key.
+ * @param mixed  $value   The value.
+ *
+ * @return bool Always true.
+ */
+function update_user_meta( int $user_id, string $key, mixed $value ): bool {
+	$GLOBALS['kntnt_em_test']['user_meta'][ $user_id ][ $key ] = $value;
+	return true;
+}
+
+/**
+ * Stands in for WordPress's user meta remover.
+ *
+ * @param int    $user_id The user.
+ * @param string $key     The key.
+ *
+ * @return bool True when it was there.
+ */
+function delete_user_meta( int $user_id, string $key ): bool {
+	$found = isset( $GLOBALS['kntnt_em_test']['user_meta'][ $user_id ][ $key ] );
+	unset( $GLOBALS['kntnt_em_test']['user_meta'][ $user_id ][ $key ] );
+	return $found;
+}
+
+/**
+ * Stands in for WordPress's metadata remover, here only for every user's
+ * value of a key, as `delete_metadata( 'user', 0, $key, '', true )` removes
+ * it.
+ *
+ * @param string $meta_type  Only `user`.
+ * @param int    $object_id  Ignored with `$delete_all`.
+ * @param string $meta_key   The key.
+ * @param mixed  $meta_value Ignored.
+ * @param bool   $delete_all Must be true.
+ *
+ * @return bool True.
+ */
+function delete_metadata( string $meta_type, int $object_id, string $meta_key, mixed $meta_value = '', bool $delete_all = false ): bool {
+	if ( $meta_type !== 'user' || ! $delete_all ) {
+		throw new LogicException( 'The stand-in removes only every user\'s value of a key.' );
+	}
+	foreach ( array_keys( $GLOBALS['kntnt_em_test']['user_meta'] ) as $user_id ) {
+		unset( $GLOBALS['kntnt_em_test']['user_meta'][ $user_id ][ $meta_key ] );
+	}
+	return true;
+}
+
+/**
+ * Stands in for WordPress's headers against caching, noting that they were
+ * sent.
+ */
+function nocache_headers(): void {
+	$GLOBALS['kntnt_em_test']['nocache'] = true;
+}
+
+/**
+ * Stands in for WordPress's check of an admin form's nonce, which ends the
+ * request with 403 when it fails.
+ *
+ * @param string $action    The nonce's action.
+ * @param string $query_arg The field that holds it.
+ *
+ * @return int 1 when it is valid.
+ */
+function check_admin_referer( string $action = '', string $query_arg = '_wpnonce' ): int {
+	if ( ! $GLOBALS['kntnt_em_test']['nonce'] ) {
+		wp_die( 'The link you followed has expired.', '', [ 'response' => 403 ] );
+	}
+	return 1;
+}
+
+/**
+ * Stands in for WordPress's end of a request with a message.
+ *
+ * @param string               $message The message.
+ * @param string               $title   Ignored.
+ * @param array<string, mixed> $args    `response`, the status.
+ *
+ * @throws Kntnt_Em_Test_Exit Always.
+ */
+function wp_die( string $message = '', string $title = '', array $args = [] ): never {
+	throw new Kntnt_Em_Test_Exit( 'die', $message, (int) ( $args['response'] ?? 500 ) );
+}
+
+/**
+ * Stands in for WordPress's redirect within the site, which the caller
+ * follows with `exit`.
+ *
+ * @param string $location The address.
+ * @param int    $status   The status.
+ *
+ * @throws Kntnt_Em_Test_Exit Always.
+ */
+function wp_safe_redirect( string $location, int $status = 302 ): never {
+	throw new Kntnt_Em_Test_Exit( 'redirect', $location, $status );
+}
+
+/**
+ * Stands in for WordPress's address of an admin page.
+ *
+ * @param string $path The page, relative to wp-admin.
+ *
+ * @return string The address.
+ */
+function admin_url( string $path = '' ): string {
+	return 'https://example.test/wp-admin/' . $path;
+}
+
+/**
+ * Stands in for WordPress's removal of the slashes it adds to request data.
+ *
+ * @param mixed $value The value.
+ *
+ * @return mixed The value without them.
+ */
+function wp_unslash( mixed $value ): mixed {
+	return is_string( $value ) ? stripslashes( $value ) : $value;
+}
+
+/**
+ * Stands in for WordPress's sanitiser of a key: lowercase letters, digits,
+ * dashes and underscores.
+ *
+ * @param string $key The key.
+ *
+ * @return string The key.
+ */
+function sanitize_key( string $key ): string {
+	return (string) preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) );
 }
 
 /**
@@ -318,6 +516,19 @@ function sanitize_text_field( string $str ): string {
  */
 function __( string $text, string $domain = 'default' ): string {
 	return $text;
+}
+
+/**
+ * Stands in for WordPress's translation and escaping for HTML, here into
+ * English.
+ *
+ * @param string $text   The text.
+ * @param string $domain The text domain.
+ *
+ * @return string The text, escaped.
+ */
+function esc_html__( string $text, string $domain = 'default' ): string {
+	return htmlspecialchars( $text, ENT_QUOTES );
 }
 
 /**

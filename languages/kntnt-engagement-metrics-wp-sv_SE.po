@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Kntnt <info@kntnt.se>\n"
 "Last-Translator: Kntnt <info@kntnt.se>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-08T07:55:34+00:00\n"
+"PO-Revision-Date: 2026-12-08T18:05:21+00:00\n"
 "POT-Creation-Date: 2026-12-04T00:27:31+01:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: Kntnt Engagement Metrics 0.1.0\n"
@@ -16,7 +16,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: kntnt-engagement-metrics-wp.php:3
-#: classes/Settings_Page.php:96
+#: classes/Settings_Page.php:107
 msgid "Kntnt Engagement Metrics"
 msgstr "Kntnt Engagement Metrics"
 
@@ -27,8 +27,8 @@ msgstr "https://github.com/Kntnt/kntnt-engagement-metrics-wp"
 
 #. Description of the plugin
 #: kntnt-engagement-metrics-wp.php:5
-msgid "Estimates how long visitors actually read a page's text, and how much of it, and reports it to the site's Matomo."
-msgstr "Uppskattar hur länge besökarna faktiskt läste en sidas text, och hur mycket av den, och rapporterar det till webbplatsens Matomo."
+msgid "Estimates how long visitors actually read a page's text, and how much of it, and reports it to the site's Matomo or Google Analytics 4."
+msgstr "Uppskattar hur länge besökarna faktiskt läste en sidas text, och hur mycket av den, och rapporterar det till webbplatsens Matomo eller Google Analytics 4."
 
 #. Author of the plugin
 #: kntnt-engagement-metrics-wp.php:9
@@ -40,55 +40,115 @@ msgstr "Kntnt"
 msgid "https://www.kntnt.se/"
 msgstr "https://www.kntnt.se/"
 
-#: classes/Settings.php:203
+#: classes/Overlay.php:74
+msgid "Sorry, you are not allowed to change these settings."
+msgstr "Du har tyvärr inte behörighet att ändra de här inställningarna."
+
+#: classes/Settings.php:263
 msgid "The reading speed must be a whole number of letters per minute, greater than 0. The previous value is kept."
 msgstr "Läshastigheten måste vara ett heltal bokstäver per minut, större än 0. Det tidigare värdet behålls."
 
-#: classes/Settings_Page.php:74
+#: classes/Settings.php:328
+msgid "A GA4 measurement ID begins with G- and goes on with letters and digits, such as G-AB12CD34EF. The previous IDs are kept."
+msgstr "Ett mät-ID för GA4 börjar med G- och fortsätter med bokstäver och siffror, till exempel G-AB12CD34EF. De tidigare ID:na behålls."
+
+#: classes/Settings_Page.php:83
 msgid "Text root"
 msgstr "Textrot"
 
-#: classes/Settings_Page.php:75
+#: classes/Settings_Page.php:84
 msgid "Exclude"
 msgstr "Undanta"
 
-#: classes/Settings_Page.php:76
+#: classes/Settings_Page.php:85
 msgid "Reading speed"
 msgstr "Läshastighet"
 
-#: classes/Settings_Page.php:77
+#: classes/Settings_Page.php:86
 msgid "Post types"
 msgstr "Inläggstyper"
 
-#: classes/Settings_Page.php:97
+#: classes/Settings_Page.php:87
+msgid "Analytics tools"
+msgstr "Analysverktyg"
+
+#: classes/Settings_Page.php:88
+msgid "GA4 measurement IDs"
+msgstr "Mät-ID:n för GA4"
+
+#: classes/Settings_Page.php:108
 msgid "Engagement Metrics"
 msgstr "Engagement Metrics"
 
-#: classes/Settings_Page.php:127
-msgid "Kntnt Engagement Metrics estimates how long each visitor actually read a page's text, and how much of it, and reports it to the site's Matomo as events in the category Reading. It measures singular views of the post types ticked below, for visitors who are not logged in."
-msgstr "Kntnt Engagement Metrics uppskattar hur länge varje besökare faktiskt läste en sidas text, och hur mycket av den, och rapporterar det till webbplatsens Matomo som händelser i kategorin Reading. Det mäter visningar av enskilda inlägg av de inläggstyper som är markerade nedan, för besökare som inte är inloggade."
+#: classes/Settings_Page.php:141
+msgid "Kntnt Engagement Metrics estimates how long each visitor actually read a page's text, and how much of it, and reports it to the analytics tools ticked below: to Matomo as events in the category Reading, and to Google Analytics 4 as events such as read_50pct. It measures singular views of the post types ticked below, for visitors who are not logged in."
+msgstr "Kntnt Engagement Metrics uppskattar hur länge varje besökare faktiskt läste en sidas text, och hur mycket av den, och rapporterar det till de analysverktyg som är markerade nedan: till Matomo som händelser i kategorin Reading, och till Google Analytics 4 som händelser som read_50pct. Det mäter visningar av enskilda inlägg av de inläggstyper som är markerade nedan, för besökare som inte är inloggade."
 
 #. translators: 1: The bundled library's version. 2: The commit it was built from.
-#: classes/Settings_Page.php:133
+#: classes/Settings_Page.php:147
 #, php-format
 msgid "Bundled library: version %1$s, commit %2$s."
 msgstr "Medföljande bibliotek: version %1$s, commit %2$s."
 
-#: classes/Settings_Page.php:150
+#: classes/Settings_Page.php:164
 msgid "A CSS selector for the part of the page that holds the text. Empty means the first <article>, else the first <main>, else the whole page. If the theme has neither <article> nor <main>, set it, or menus, sidebars and footers are measured as text."
 msgstr "En CSS-väljare för den del av sidan som innehåller texten. Tomt betyder det första <article>, annars det första <main>, annars hela sidan. Om temat varken har <article> eller <main> måste den anges, annars mäts menyer, sidofält och sidfötter som text."
 
-#: classes/Settings_Page.php:162
+#: classes/Settings_Page.php:176
 msgid "A CSS selector for text inside the text root that is not measured, such as related posts or comments. Empty means the library's default, table, nav, form, which leaves out tables, navigation and forms. A selector of your own replaces it, so add table, nav, form to it to keep them left out."
 msgstr "En CSS-väljare för text inom textroten som inte ska mätas, till exempel relaterade inlägg eller kommentarer. Tomt betyder bibliotekets standardvärde, table, nav, form, som utelämnar tabeller, navigering och formulär. En egen väljare ersätter det, så lägg till table, nav, form i den för att fortsätta utelämna dem."
 
-#: classes/Settings_Page.php:179
+#: classes/Settings_Page.php:193
 msgid "Letters per minute. Letters are letters and digits; spaces and punctuation are not counted. Empty means the library's default, 1100, the rate for English."
 msgstr "Bokstäver per minut. Som bokstäver räknas bokstäver och siffror, men inte mellanslag och skiljetecken. Tomt betyder bibliotekets standardvärde, 1100, som är takten för engelska."
 
-#: classes/Settings_Page.php:203
+#: classes/Settings_Page.php:217
 msgid "Singular views of the ticked post types are measured."
 msgstr "Visningar av enskilda inlägg av de markerade inläggstyperna mäts."
+
+#: classes/Settings_Page.php:244
+msgid "The reports go to the tools ticked, through the tracking code already on the site. The plugin never loads a tool and never calls a consent function, so each tool's consent settings decide what reaches it."
+msgstr "Rapporterna går till de markerade verktygen, genom den spårningskod som redan finns på webbplatsen. Tillägget laddar aldrig något verktyg och anropar aldrig någon samtyckesfunktion, så varje verktygs samtyckesinställningar avgör vad som når det."
+
+#: classes/Settings_Page.php:247
+msgid "Google Analytics 4 is untested."
+msgstr "Google Analytics 4 är otestat."
+
+#: classes/Settings_Page.php:248
+msgid "The plugin's maintainer has not tested it on a real GA4 site. Reports of how it works, and contributions, are welcome:"
+msgstr "Tilläggets förvaltare har inte testat det på en riktig GA4-webbplats. Rapporter om hur det fungerar, och bidrag, är välkomna:"
+
+#: classes/Settings_Page.php:250
+msgid "the plugin's issues on GitHub"
+msgstr "tilläggets ärenden på GitHub"
+
+#: classes/Settings_Page.php:263
+msgid "Optional, for Google Analytics 4: one or more measurement IDs, separated by spaces. Empty means the IDs that the page loads. With IDs, the events go only to those of them that the page loads, and wait until it loads one."
+msgstr "Valfritt, för Google Analytics 4: ett eller flera mät-ID:n, åtskilda med mellanslag. Tomt betyder de ID:n som sidan laddar. Med ID:n går händelserna bara till de av dem som sidan laddar, och väntar tills den laddar något av dem."
+
+#: classes/Settings_Page.php:276
+msgid "Overlay"
+msgstr "Överlagring"
+
+#: classes/Settings_Page.php:277
+msgid "The overlay shows on the measured pages what the library measures there: the reading zone, covered and credited text, and the metrics as they change, with sliders for the reading speed and the reading zone. It shows only for you, while you are logged in, and your reading is then not reported. Pages that show it are never cached. Ctrl+Shift+D hides it and shows it again."
+msgstr "Överlagringen visar på de mätta sidorna vad biblioteket mäter där: läszonen, täckt och tillgodoräknad text, och måtten medan de ändras, med reglage för läshastigheten och läszonen. Den visas bara för dig, medan du är inloggad, och din läsning rapporteras då inte. Sidor som visar den cachelagras aldrig. Ctrl+Shift+D döljer den och visar den igen."
+
+#: classes/Settings_Page.php:281
+msgid "The overlay is on for you."
+msgstr "Överlagringen är på för dig."
+
+#: classes/Settings_Page.php:281
+msgid "The overlay is off for you."
+msgstr "Överlagringen är av för dig."
+
+#: classes/Settings_Page.php:289
+msgid "Hide the overlay for me"
+msgstr "Dölj överlagringen för mig"
+
+#: classes/Settings_Page.php:289
+msgid "Show the overlay for me"
+msgstr "Visa överlagringen för mig"
 
 #. translators: 1: required PHP version, 2: the server's PHP version
 #: kntnt-engagement-metrics-wp.php:56

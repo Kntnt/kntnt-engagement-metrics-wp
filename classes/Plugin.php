@@ -201,6 +201,7 @@ final class Plugin {
 		// The script tags on the measured views, and their exclusion from
 		// the optimisation plugins that would break them.
 		$scripts = new Scripts( $settings, $plugin_file );
+		add_action( 'template_redirect', $scripts->prevent_caching( ... ) );
 		add_action( 'wp_enqueue_scripts', $scripts->enqueue( ... ) );
 		add_filter( 'wp_script_attributes', $scripts->add_attributes( ... ) );
 		new Optimizer_Exclusions()->register();
@@ -211,6 +212,7 @@ final class Plugin {
 			$page = new Settings_Page( $settings );
 			add_action( 'admin_init', $page->register( ... ) );
 			add_action( 'admin_menu', $page->add_page( ... ) );
+			add_action( 'admin_post_' . Overlay::ACTION, new Overlay()->save( ... ) );
 		}
 
 		// Updates from the plugin's GitHub releases, since the plugin is not

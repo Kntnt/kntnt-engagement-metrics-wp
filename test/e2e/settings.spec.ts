@@ -1,9 +1,8 @@
-import { expect, logIn, resetSite, savedSettings, saveSettings, test, users, wp } from './helpers.ts'
+import { expect, logIn, resetSite, savedSettings, saveSettings, settingsPage, test, users, wp } from './helpers.ts'
 
 // The settings page under Settings saves its form through the Settings API
 // and sanitises it.
 
-const settingsPage = '/wp-admin/options-general.php?page=kntnt-engagement-metrics-wp'
 const field = (key: string) => `#kntnt-engagement-metrics-wp-${key}`
 
 test.afterEach(() => resetSite())
@@ -29,6 +28,9 @@ test('the page shows the defaults, saves the form sanitised, and shows what it s
     exclude: '.related, .comments',
     reading_speed: 1000,
     post_types: ['post', 'magasin'],
+    matomo: true,
+    gtag: false,
+    measurement_ids: '',
   })
   await expect(page.locator(field('root'))).toHaveValue('.wp-block-post-content')
   await expect(page.locator(field('reading-speed'))).toHaveValue('1000')

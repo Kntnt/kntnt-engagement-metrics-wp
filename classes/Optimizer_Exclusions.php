@@ -16,14 +16,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Excludes both script tags from the JavaScript optimisation of LiteSpeed
- * Cache, WP Rocket and Perfmatters.
+ * Excludes the plugin's script tags from the JavaScript optimisation of
+ * LiteSpeed Cache, WP Rocket and Perfmatters.
  *
- * The core reads its settings from its own tag through
- * `document.currentScript`. Minifying it into a cache file, combining it
- * with other files, or delaying it until the visitor interacts can drop the
- * data- attributes, break `document.currentScript`, or hold the start back,
- * so both tags must reach the browser as they are printed. Each plugin's
+ * The core and the GA4 add-on read their settings from their own tags
+ * through `document.currentScript`. Minifying a file into a cache file,
+ * combining it with other files, or delaying it until the visitor interacts
+ * can drop the data- attributes, break `document.currentScript`, or hold the
+ * start back, so every tag must reach the browser as it is printed. Each plugin's
  * documented attribute or filter does it, and does nothing where that plugin
  * is absent.
  *
@@ -57,7 +57,7 @@ final class Optimizer_Exclusions {
 	];
 
 	/**
-	 * The exclusion lists that get both files' names, by the plugin that
+	 * The exclusion lists that get every file's name, by the plugin that
 	 * reads them. Each entry is matched against the tag or its address as a
 	 * substring or a regular expression fragment, which a file name is in
 	 * either case, wherever the plugin is installed.
@@ -88,7 +88,7 @@ final class Optimizer_Exclusions {
 	 *
 	 * @since 0.1.0
 	 */
-	private const array HANDLES = [ Scripts::CORE, Scripts::MATOMO ];
+	private const array HANDLES = [ Scripts::CORE, Scripts::MATOMO, Scripts::GTAG, Scripts::OVERLAY ];
 
 	/**
 	 * Registers the attributes and the exclusion lists.
@@ -105,7 +105,7 @@ final class Optimizer_Exclusions {
 	}
 
 	/**
-	 * Adds the exclusion attributes to both tags.
+	 * Adds the exclusion attributes to the plugin's tags.
 	 *
 	 * @since 0.1.0
 	 *
@@ -124,13 +124,13 @@ final class Optimizer_Exclusions {
 	}
 
 	/**
-	 * Adds both files' names to an optimisation plugin's exclusion list.
+	 * Adds the plugin's file names to an optimisation plugin's exclusion list.
 	 *
 	 * @since 0.1.0
 	 *
 	 * @param mixed $exclusions The list, as the plugin or an earlier callback
 	 *                          left it.
-	 * @return array<mixed> The list with both files' names last.
+	 * @return array<mixed> The list with the plugin's file names last.
 	 */
 	public function add_files( mixed $exclusions ): array {
 
