@@ -1,11 +1,39 @@
-# Keeps the SHA-pinned actions in .github/workflows/ up to date. One grouped
-# pull request a week at most, so updates do not arrive one action at a time.
+# Keeps the SHA-pinned actions in .github/workflows/ and the development
+# tools in composer.lock and package-lock.json up to date. One grouped pull
+# request a week at most for each, so updates do not arrive one at a time. A
+# new version is proposed only once it has been out for 7 days, so that a
+# hijacked release is likely to be caught first. Security updates do not
+# wait. None of the tools ships in the zip; they run on the maintainer's Mac,
+# where the zip is built, and in CI.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
+        patterns: ["*"]
+
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      composer:
+        patterns: ["*"]
+
+  # Playwright, for the end-to-end suite.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
         patterns: ["*"]

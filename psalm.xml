@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!--
+	Psalm runs only its taint analysis here (docs/security.md, #2): it follows
+	data from where a request brings it in, such as $_POST, to where it leaves
+	the plugin, such as echo, and reports a flow that nothing escapes or
+	sanitises on the way. PHPStan does the type checking. Psalm runs as the
+	PHAR from its release, checked against its SHA-256 in CI's psalm job, so
+	that its many dependencies stay out of composer.lock.
+-->
+<psalm
+	errorLevel="8"
+	phpVersion="8.4"
+	findUnusedCode="false"
+	findUnusedBaselineEntry="false"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns="https://getpsalm.org/schema/config"
+	xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+>
+	<!-- The production PHP, as for PHPCS and PHPStan. -->
+	<projectFiles>
+		<directory name="classes"/>
+		<file name="kntnt-engagement-metrics-wp.php"/>
+		<file name="autoloader.php"/>
+		<file name="uninstall.php"/>
+	</projectFiles>
+
+	<!--
+		WordPress's functions and classes, from the stubs PHPStan uses, and
+		then the taint annotations of those the plugin passes data through,
+		which replace the stubs' declarations of them.
+	-->
+	<stubs>
+		<file name="vendor/php-stubs/wordpress-stubs/wordpress-stubs.php"/>
+		<file name="test/psalm/wordpress-taint.php"/>
+	</stubs>
+</psalm>

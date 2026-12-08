@@ -64,7 +64,9 @@ Each path names the files to check.
 
 ### CI and the repository
 
-- **`.github/workflows/ci.yml`** runs the gates on pushes to `main` and on pull requests, with `contents: read` and checkouts that keep no credentials. It installs the development tools with Composer, so their code runs in the job, which holds no secret and no write access. Each action is pinned to a commit SHA, and Dependabot updates them once a week.
+- **`.github/workflows/ci.yml`** runs the gates on pushes to `main`, on pull requests and by hand, with `contents: read` and checkouts that keep no credentials. It installs the development tools with Composer, so their code runs in the job, which holds no secret and no write access. Each action is pinned to a commit SHA, and Dependabot updates them, and the development tools, once a week, proposing a version only once it has been out for 7 days.
+- **The security jobs** in `ci.yml` each ask for `security-events: write` as well, to upload their findings to code scanning, and list them with `.github/scripts/security-findings.sh`, a copy of the library's. Psalm's taint analysis follows data from a request, a setting or GitHub's answer to the page (`psalm.xml`, `test/psalm/wordpress-taint.php`); zizmor audits the workflows; osv-scanner looks up the development tools in the OSV database; gitleaks scans the whole history for secrets. Psalm, osv-scanner and gitleaks are downloaded from their releases and checked against a SHA-256 kept in the workflow. `SECURITY_FINDINGS` at the top of `ci.yml` decides whether a high or critical finding fails CI. `scorecard.yml` runs OpenSSF Scorecard once a week.
+- **Secrets:** the repository holds none that CI needs. The pre-commit hook in `.githooks/` runs gitleaks on the staged changes where a clone points Git at it and gitleaks is installed (`CONTRIBUTING.md`), and CI's gitleaks job scans every push.
 - **Work lands on `main` without pull requests,** as in the library. A push to `main` reaches the next release, and the release, tagged and published from the maintainer's Mac, reaches every site.
 
 ## Outside the model

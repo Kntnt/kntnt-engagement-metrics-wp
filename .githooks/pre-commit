@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#
+# Scans the staged changes for secrets with gitleaks before each commit, so
+# that a token or a key is caught before it is in the history, which is
+# public (docs/security.md, #2). It stops the commit on any finding, and says
+# where it is without printing the secret. A false alarm, such as a test's
+# fake token, is let through with a gitleaks:allow comment on its line.
+#
+# Git runs it once the checkout points at this directory, which each clone
+# does once: git config core.hooksPath .githooks (CONTRIBUTING.md). Without
+# gitleaks it warns and lets the commit through, so that nobody is stopped
+# by a missing tool; CI's gitleaks job scans every push anyway.
+
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+	echo "warning: gitleaks is not installed, so this commit was not checked for secrets. Install it, e.g. with 'brew install gitleaks': see CONTRIBUTING.md." >&2
+	exit 0
+fi
+
+exec gitleaks git --pre-commit --staged --redact --no-banner

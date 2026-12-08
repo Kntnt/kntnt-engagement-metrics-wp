@@ -17,7 +17,10 @@ git clone https://github.com/Kntnt/kntnt-engagement-metrics-wp.git
 cd kntnt-engagement-metrics-wp
 composer install   # PHP_CodeSniffer, PHPStan, PHPUnit and WP-CLI's i18n commands
 npm ci             # Playwright, for the end-to-end suite
+git config core.hooksPath .githooks   # the pre-commit hook, which scans for secrets
 ```
+
+The pre-commit hook runs [gitleaks](https://github.com/gitleaks/gitleaks) on the staged changes, and stops a commit that holds a token or a key, without printing it. Install gitleaks, such as with `brew install gitleaks` or from its releases; without it the hook only warns. A false alarm, such as a test's fake token, is let through with a `gitleaks:allow` comment on its line.
 
 The plugin requires **PHP 8.4+** and **WordPress 6.4+**. It has no build step: the PHP runs as written, and the bundled library in `js/` is committed as the library's own build.
 
@@ -30,6 +33,15 @@ composer gate      # PHPCS, PHPStan at level max, and the unit tests
 ```
 
 `composer phpcs` must be silent: a warning fails the gate as surely as an error. `composer phpcbf` fixes most coding-standard violations by itself.
+
+CI also runs the security jobs, each of which uploads its findings to code scanning and lists them on the run (`docs/security.md`):
+
+- **Psalm's taint analysis,** which follows data from a request or a setting to the page, with taint annotations for the WordPress functions the plugin uses in `test/psalm/wordpress-taint.php`. To run it locally, download `psalm.phar` from [Psalm's release](https://github.com/vimeo/psalm/releases) at the version in `ci.yml`, and run `php psalm.phar --taint-analysis`. When the plugin passes data through another WordPress function, annotate it there;
+- **zizmor** on the workflows;
+- **osv-scanner** on `composer.lock` and `package-lock.json`;
+- **gitleaks** on the whole history.
+
+A high or critical finding fails CI. OpenSSF Scorecard scores the repository once a week (`.github/workflows/scorecard.yml`).
 
 ## Testing
 
