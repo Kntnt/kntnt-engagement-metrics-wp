@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] – 2026-12-08
+
 ### Changed
 
 - The bundled library is Kntnt Engagement Metrics 2.1.0, up from 2.0.0. It counts only the text that is shown, so the hidden answers in a list of questions, a folded accordion and the rest of a story behind "Read more" no longer keep the reading ratio low, and it leaves tables, navigation and forms out of the text by default. [Its changelog](https://github.com/Kntnt/kntnt-engagement-metrics/blob/main/CHANGELOG.md) lists every change.
