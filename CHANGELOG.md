@@ -7,10 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] – 2026-12-08
+
 ### Added
 
 - Google Analytics 4, beside Matomo. Under *Analytics tools* on the settings page, tick Matomo, GA4, both or neither; only the add-ons of the tools ticked are loaded. *GA4 measurement IDs* takes the IDs to send to, and empty means the IDs that the page loads. GA4 is untested on a real GA4 site, as the settings page and the README say, and reports of how it works are welcome. ([#3](https://github.com/Kntnt/kntnt-engagement-metrics-wp/issues/3))
 - The library's overlay, which shows on your own pages what the library measures there. A user who can manage options turns it on for themselves under **Settings → Engagement Metrics**, and gets it on the measured views while logged in, with no analytics add-on, so their reading is not reported. A page that shows it defines `DONOTCACHEPAGE` and sends headers against caching, so that no page cache serves it to a visitor; the README shows from their source that LiteSpeed Cache and WP Rocket respect this. ([#4](https://github.com/Kntnt/kntnt-engagement-metrics-wp/issues/4))
+- `SECURITY.md`, on how to report a vulnerability privately and which versions get fixes, and the plugin's threat model in `docs/security.md`.
 
 ### Changed
 

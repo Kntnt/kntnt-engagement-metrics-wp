@@ -3,7 +3,7 @@
  * Plugin Name:       Kntnt Engagement Metrics
  * Plugin URI:        https://github.com/Kntnt/kntnt-engagement-metrics-wp
  * Description:       Estimates how long visitors actually read a page's text, and how much of it, and reports it to the site's Matomo or Google Analytics 4.
- * Version:           0.2.1
+ * Version:           1.0.0
  * Requires at least: 6.4
  * Requires PHP:      8.4
  * Author:            Kntnt
