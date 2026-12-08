@@ -29,7 +29,7 @@ From the security review in [#2](https://github.com/Kntnt/kntnt-engagement-metri
 - The updater asks GitHub for the releases by the repository's ID instead of its name, which could change hands if the organisation were ever renamed or deleted.
 - The updater offers only a release whose tag is `v` and three numbers, since WordPress's Updates screen prints the version without escaping.
 - The updater asks GitHub within WordPress's own check for updates, once WordPress has saved the time of the check, so that requests that start a check at the same moment do not all ask GitHub, also an anonymous request to `admin-post.php`.
-- The updater offers a new version with its own floors, `Requires PHP` and `Requires at least`, read from its header at its tag, instead of the installed version's, and offers no version that needs a newer WordPress than the site has. WordPress, also in an automatic update, could otherwise install a version that the site cannot run, and leave the plugin deactivated. This holds for the updates that 1.0.0 and later offer.
+- The updater offers a new version with its own floors, `Requires PHP` and `Requires at least`, read from its header at its tag, instead of the installed version's, and offers no version that needs a newer WordPress than the site has. WordPress, also in an automatic update, could otherwise install a version that the site cannot run, and leave the plugin deactivated.
 - *View version details* says that GitHub could not be reached, instead of asking wordpress.org, where a plugin of the same slug would describe itself.
 - The release zip is built from the tagged commit, not from the working tree.
 
