@@ -7,6 +7,7 @@
 
 declare( strict_types = 1 );
 
+use Kntnt\Engagement_Metrics_WP\Plugin;
 use Kntnt\Engagement_Metrics_WP\Updater;
 use PHPUnit\Framework\TestCase;
 
@@ -120,7 +121,7 @@ final class UpdaterTest extends TestCase {
 		// version the site cannot run, so that WordPress files it under no
 		// update and the Plugins screen keeps the plugin's update controls.
 		$this->assertIsArray( $update );
-		$this->assertSame( '0.2.1', $update['version'] );
+		$this->assertSame( Plugin::get_plugin_data()['Version'], $update['version'] );
 		$this->assertSame( '', $update['package'] );
 		$this->assertSame( '6.4', $update['requires'] );
 		$this->assertSame( '8.4', $update['requires_php'] );
