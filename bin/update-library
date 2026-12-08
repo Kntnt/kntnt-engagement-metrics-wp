@@ -5,15 +5,19 @@
 # that browsers fetch the new files after an update, and records the
 # library's version and commit, which the settings page and README.md show.
 #
-# Usage: bin/update-library <library-checkout>
+# Usage: bin/update-library <library-checkout> <SRI.txt>
 #
-#   <library-checkout>  A clone of Kntnt/kntnt-engagement-metrics in which
-#                       `bun run build` has run, with no uncommitted change
-#                       to a tracked file, so that the files are those of the
-#                       commit recorded.
+#   <library-checkout>  A clone of Kntnt/kntnt-engagement-metrics at a
+#                       release's tag, in which `bun run build` has run, with
+#                       no uncommitted change to a tracked file, so that the
+#                       files are those of the commit recorded.
+#   <SRI.txt>           That release's SRI.txt, which lists each file's name
+#                       and its SHA-384. A file whose hash it does not list
+#                       under the file's name is not the release's, and
+#                       nothing is copied.
 #
-# It copies packages/core/dist/kntnt-engagement-metrics.min.js and
-# packages/matomo/dist/kntnt-engagement-metrics-matomo.min.js to
+# It copies the core, the Matomo and GA4 add-ons and the overlay, each
+# packages/<package>/dist/kntnt-engagement-metrics[-<name>].min.js, to
 # js/<version>-<short commit>/, removes the directory of the build it
 # replaces, and copies the library's MIT licence, LICENSE, which must stay with
 # them, to js/LICENSE. It writes the version of packages/core/package.json and
@@ -22,7 +26,7 @@
 #
 # Exit codes: 0 on success, 1 on a failure, 2 on wrong usage.
 #
-# Requires: GNU Bash 5+, git and jq.
+# Requires: GNU Bash 5+, git, jq and openssl.
 
 set -euo pipefail
 
@@ -37,6 +41,8 @@ readonly plugin_dir
 declare -rA files=(
 	[kntnt-engagement-metrics.min.js]=packages/core/dist/kntnt-engagement-metrics.min.js
 	[kntnt-engagement-metrics-matomo.min.js]=packages/matomo/dist/kntnt-engagement-metrics-matomo.min.js
+	[kntnt-engagement-metrics-gtag.min.js]=packages/gtag/dist/kntnt-engagement-metrics-gtag.min.js
+	[kntnt-engagement-metrics-overlay.min.js]=packages/overlay/dist/kntnt-engagement-metrics-overlay.min.js
 )
 
 # The library's licence, relative to the checkout; it goes to js/LICENSE.
@@ -66,9 +72,21 @@ replace_line() {
 	printf '%s\n' "${out[@]}" >"$file"
 }
 
+# Prints a file's SHA-384 as an integrity value: sha384- and the digest in
+# base64, as SRI.txt lists it.
+#
+# Arguments: the file.
+integrity() {
+	local digest
+	digest="$(openssl dgst -sha384 -binary "$1" | openssl base64 -A)" || die "could not hash $1"
+	[[ ${#digest} -eq 64 ]] || die "could not hash $1"
+	echo "sha384-$digest"
+}
+
 main() {
-	[[ $# -eq 1 ]] || die 'usage: bin/update-library <library-checkout>' 2
-	local checkout="$1"
+	[[ $# -eq 2 ]] || die 'usage: bin/update-library <library-checkout> <SRI.txt>' 2
+	local checkout="$1" sri="$2"
+	[[ -f "$sri" ]] || die "missing $sri; download it from the library's release"
 
 	# The checkout must hold the built files, and nothing uncommitted that
 	# they could have been built from.
@@ -79,6 +97,14 @@ main() {
 	git -C "$checkout" rev-parse --git-dir >/dev/null 2>&1 || die "$checkout is not a git checkout"
 	[[ -z "$(git -C "$checkout" status --porcelain --untracked-files=no)" ]] || die "$checkout has uncommitted changes; the files would not match its commit"
 
+	# Every file must be the release's, under its own name, before any is
+	# copied.
+	local name hash
+	for name in "${!files[@]}"; do
+		hash="$(integrity "$checkout/${files[$name]}")"
+		grep -qxF "$name $hash" "$sri" || die "$checkout/${files[$name]} is not the file $name that $sri lists; build the checkout at the release's tag"
+	done
+
 	local version commit
 	version="$(jq -r '.version' "$checkout/packages/core/package.json")"
 	commit="$(git -C "$checkout" rev-parse HEAD)"
@@ -86,7 +112,7 @@ main() {
 
 	# Copy the files into the build's directory, named as Library::version()
 	# names it.
-	local build="$version-${commit:0:7}" name
+	local build="$version-${commit:0:7}"
 	mkdir -p "$plugin_dir/js/$build"
 	for name in "${!files[@]}"; do
 		cp "$checkout/${files[$name]}" "$plugin_dir/js/$build/$name"

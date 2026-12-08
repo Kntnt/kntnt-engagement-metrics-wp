@@ -68,7 +68,7 @@ check_release() {
 }
 
 # Checks that the staged js/ holds the library's licence and one build's
-# directory with both files, and no other visible entry. The unit tests check
+# directory with its four files, and no other visible entry. The unit tests check
 # that the script tags load from that directory; this keeps a copy at the
 # flat path the tags used before, or a replaced build, out of the zip.
 #
@@ -80,9 +80,9 @@ check_library() {
 	local entries=("$js"/*) builds=("$js"/*/)
 	[[ "${#entries[@]}" -eq 2 && -f "$js/LICENSE" && "${#builds[@]}" -eq 1 ]] || die "js/ must hold LICENSE and one build's directory, and nothing else; run bin/update-library"
 
-	# Both files in it.
+	# The core, the two add-ons and the overlay in it.
 	local file
-	for file in kntnt-engagement-metrics.min.js kntnt-engagement-metrics-matomo.min.js; do
+	for file in kntnt-engagement-metrics{,-matomo,-gtag,-overlay}.min.js; do
 		[[ -f "${builds[0]}$file" ]] || die "js/${builds[0]#"$js/"}$file is missing; run bin/update-library"
 	done
 }

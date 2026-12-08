@@ -212,20 +212,21 @@ The admin is translated into Swedish. After changing a translatable string, run 
 
 ### The bundled library
 
-The bundled files are version 2.1.0, built from commit [`67d65bc`](https://github.com/Kntnt/kntnt-engagement-metrics/commit/67d65bc4a1d4cb6032488b4d1229764803d1aa92).
+The bundled files are version 2.1.1, built from commit [`cb26a96`](https://github.com/Kntnt/kntnt-engagement-metrics/commit/cb26a964fb7a9687bd9cf30bf54a84498b2bb804).
 
 The files are in a directory named after the build, `js/<version>-<short commit>/`, with the library's MIT licence in `js/LICENSE`, which must stay with them. The directory is part of the script tags' addresses, so a new build gets new addresses and browsers fetch its files, even where an optimisation plugin or a CDN drops query strings. The version and commit are also in `classes/Library.php`, whose `Library::version()` names the directory, and on the settings page.
 
-To update them, build the library at its release tag in a clone of it, then copy the files from there:
+The plugin bundles all four of the library's script-tag files: the core, the Matomo and GA4 add-ons, and the overlay. To update them, build the library at its release tag in a clone of it, download the release's `SRI.txt`, then copy the files from the build:
 
 ```bash
 cd ../kntnt-engagement-metrics
-git checkout v<version> && bun install && bun run build   # the release to bundle, such as v2.1.0
+git checkout v<version> && bun install && bun run build   # the release to bundle, such as v2.1.1
+gh release download v<version> --pattern SRI.txt --dir /tmp/sri
 cd ../kntnt-engagement-metrics-wp
-bin/update-library ../kntnt-engagement-metrics
+bin/update-library ../kntnt-engagement-metrics /tmp/sri/SRI.txt
 ```
 
-`bin/update-library` refuses a checkout with uncommitted changes to tracked files, since the files would not match the commit it records. Check that the copied files have the hashes in the `SRI.txt` of the library's release, then commit the changes in `js/`, where the new build's directory replaces the old one, `classes/Library.php` and this README.
+`bin/update-library` copies nothing unless every file has the SHA-384 that `SRI.txt` lists for its name, so that only the release's files are bundled. It also refuses a checkout with uncommitted changes to tracked files, since the files would not match the commit it records. Then commit the changes in `js/`, where the new build's directory replaces the old one, `classes/Library.php` and this README.
 
 Copying the files from a GitHub release of the library, instead of from a build, is not supported yet.
 
