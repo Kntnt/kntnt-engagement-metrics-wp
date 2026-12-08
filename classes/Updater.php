@@ -3,7 +3,7 @@
  * Updates the plugin from its GitHub releases.
  *
  * The plugin is not on wordpress.org, so WordPress learns of a new version
- * here. This is the only request the plugin makes. It runs within
+ * here. These are the only requests the plugin makes. They run within
  * WordPress's own check for updates, once WordPress has saved the time of the
  * check and wordpress.org has answered: in the admin, from cron, and on a
  * request to wp-admin, admin-post.php included, when that check is due.
@@ -68,6 +68,22 @@ final class Updater {
 	private const string TAG = '/\Av(\d+\.\d+\.\d+)\z/';
 
 	/**
+	 * A floor in the header, such as `8.4` or `6.4.2`. WordPress prints it,
+	 * so a floor of any other form offers no update either.
+	 *
+	 * @since 1.0.0
+	 */
+	private const string FLOOR = '/\A\d+(?:\.\d+){0,2}\z/';
+
+	/**
+	 * How much of the main file WordPress reads for its header, in bytes, and
+	 * so how much of it is kept.
+	 *
+	 * @since 1.0.0
+	 */
+	private const int HEADER_BYTES = 8192;
+
+	/**
 	 * How long a release is cached: six hours, in seconds.
 	 *
 	 * @since 0.2.0
@@ -122,54 +138,55 @@ final class Updater {
 			return $update;
 		}
 
-		// `tested` means tested up to, so it carries the running WordPress.
-		// The floors are the installed version's, since the release says its
-		// own only once it is unpacked; check_package() refuses it then if the
-		// site does not meet them.
-		$header = Plugin::get_plugin_data();
+		// Nor a version that needs a newer WordPress: WordPress checks only
+		// an update's PHP floor before it installs it, in an automatic update
+		// and in the update link, and would install it on a site that cannot
+		// run it. The installed version is given instead, as wordpress.org
+		// gives it, so that WordPress files the plugin under no update and the
+		// Plugins screen keeps its controls for automatic updates.
+		if ( ! is_wp_version_compatible( $release['requires'] ) ) {
+			return $this->installed( $plugin, $release['url'] );
+		}
+
+		// The new version's own floors, from its header at its tag, from
+		// which its zip is built. With a PHP floor that the site does not
+		// meet, WordPress says so, and none of its own ways to update, nor
+		// WP-CLI, installs it. `tested` means tested up to, so it carries the
+		// running WordPress.
 		return [
 			'slug' => dirname( $plugin ),
 			'version' => $release['version'],
 			'url' => $release['url'],
 			'package' => $release['package'],
 			'tested' => get_bloginfo( 'version' ),
-			'requires' => $this->str_field( $header, 'RequiresWP' ),
-			'requires_php' => $this->str_field( $header, 'RequiresPHP' ),
+			'requires' => $release['requires'],
+			'requires_php' => $release['requires_php'],
 		];
 
 	}
 
 	/**
-	 * Refuses this plugin's update when the new version's own header asks for
-	 * a newer PHP or WordPress than the site has.
-	 *
-	 * The callback of `upgrader_source_selection`, which runs once the
-	 * package is unpacked. WordPress makes this check itself only when it
-	 * updates plugins in a batch, as the update button does. An automatic
-	 * update, and the update link without JavaScript, would install the
-	 * package anyway, and on a site that cannot run it the measurement would
-	 * stop. Here WordPress's own check runs for this plugin on every path:
-	 * the update fails, and the installed version stays.
+	 * The installed version as an update, which WordPress files under no
+	 * update.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param mixed $source        The unpacked package's directory, or an error.
-	 * @param mixed $remote_source Where it was unpacked.
-	 * @param mixed $upgrader      The upgrader.
-	 * @param mixed $hook_extra    What is being updated.
+	 * @param string $plugin The plugin's basename.
+	 * @param string $url    The latest release's page.
 	 *
-	 * @return mixed `$source`, or the error that refuses it.
+	 * @return array<string, string> The update.
 	 */
-	public function check_package( mixed $source, mixed $remote_source, mixed $upgrader, mixed $hook_extra ): mixed {
-
-		// An error from an earlier step passes through as it is.
-		$plugin = plugin_basename( Plugin::get_plugin_file() );
-		if ( ! is_string( $source ) || ! $upgrader instanceof \Plugin_Upgrader || ! is_array( $hook_extra ) || ( $hook_extra['plugin'] ?? null ) !== $plugin ) {
-			return $source;
-		}
-
-		return $upgrader->check_package( $source );
-
+	private function installed( string $plugin, string $url ): array {
+		$header = Plugin::get_plugin_data();
+		return [
+			'slug' => dirname( $plugin ),
+			'version' => $this->str_field( $header, 'Version' ),
+			'url' => $url,
+			'package' => '',
+			'tested' => get_bloginfo( 'version' ),
+			'requires' => $this->str_field( $header, 'RequiresWP' ),
+			'requires_php' => $this->str_field( $header, 'RequiresPHP' ),
+		];
 	}
 
 	/**
@@ -211,8 +228,8 @@ final class Updater {
 			'version' => $release['version'],
 			'author' => $this->str_field( $plugin_data, 'Author' ),
 			'homepage' => $this->str_field( $plugin_data, 'PluginURI' ),
-			'requires' => $this->str_field( $plugin_data, 'RequiresWP' ),
-			'requires_php' => $this->str_field( $plugin_data, 'RequiresPHP' ),
+			'requires' => $release['requires'],
+			'requires_php' => $release['requires_php'],
 			'tested' => get_bloginfo( 'version' ),
 			'download_link' => $release['package'] ?? '',
 			'sections' => [
@@ -226,13 +243,13 @@ final class Updater {
 	 * Gives the latest release, from the cache or from GitHub.
 	 *
 	 * Only what the plugin uses of the release is cached, once its tag has
-	 * been found to be a version. A failed lookup is cached for a short time,
-	 * so that a GitHub that refuses is not asked on every check, and logged
-	 * at the level `debug`.
+	 * been found to be a version and its floors have been read. A failed
+	 * lookup is cached for a short time, so that a GitHub that refuses is
+	 * not asked on every check, and logged at the level `debug`.
 	 *
 	 * @since 0.2.0
 	 *
-	 * @return array{version: string, url: string, notes: string, package: string|null}|null
+	 * @return array{version: string, url: string, notes: string, package: string|null, requires: string, requires_php: string}|null
 	 *         The release, or null.
 	 */
 	private function latest_release(): ?array {
@@ -272,9 +289,73 @@ final class Updater {
 			return $this->unavailable( 'The lookup of the latest release gave no release whose tag is a version.' );
 		}
 
+		$floors = $this->floors( $release['version'] );
+		if ( $floors === null ) {
+			return $this->unavailable( "The floors of version {$release['version']} could not be read from its header." );
+		}
+
+		$release = [ ...$release, ...$floors ];
 		set_site_transient( self::RELEASE_TRANSIENT, $release, self::RELEASE_CACHE_TTL );
 		return $release;
 
+	}
+
+	/**
+	 * Reads a version's floors from its main file's header at its tag.
+	 *
+	 * The release says them nowhere else before its zip is unpacked, and the
+	 * zip is built from that tag. Only the start of the file is kept, as much
+	 * as WordPress reads for a header.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $version The version, whose tag is `v` and it.
+	 *
+	 * @return array{requires: string, requires_php: string}|null The floors,
+	 *         or null when they cannot be read or are not versions.
+	 */
+	private function floors( string $version ): ?array {
+
+		$id = self::REPOSITORY_ID;
+		$file = rawurlencode( basename( Plugin::get_plugin_file() ) );
+		$response = wp_remote_get(
+			"https://api.github.com/repositories/{$id}/contents/{$file}?ref=v{$version}",
+			[
+				'timeout' => 5,
+				'headers' => [ 'Accept' => 'application/vnd.github.raw+json' ],
+				'limit_response_size' => self::HEADER_BYTES,
+			],
+		);
+		if ( is_wp_error( $response ) || wp_remote_retrieve_response_code( $response ) !== 200 ) {
+			return null;
+		}
+
+		$header = substr( wp_remote_retrieve_body( $response ), 0, self::HEADER_BYTES );
+		$floors = [
+			'requires' => $this->header_field( $header, 'Requires at least' ),
+			'requires_php' => $this->header_field( $header, 'Requires PHP' ),
+		];
+
+		return array_all( $floors, static fn( string $floor ): bool => preg_match( self::FLOOR, $floor ) === 1 ) ? $floors : null;
+
+	}
+
+	/**
+	 * Reads a field from a plugin's header, as WordPress's get_file_data()
+	 * reads it from a file.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $header The start of the file.
+	 * @param string $field  The field's name.
+	 *
+	 * @return string Its value, or an empty string without one.
+	 */
+	private function header_field( string $header, string $field ): string {
+		if ( preg_match( '/^(?:[ \t]*<\?php)?[ \t\/*#@]*' . preg_quote( $field, '/' ) . ':(.*)$/mi', $header, $match ) !== 1 ) {
+			return '';
+		}
+		return trim( (string) preg_replace( '/\s*(?:\*\/|\?>).*/', '', $match[1] ) );
 	}
 
 	/**
@@ -312,7 +393,7 @@ final class Updater {
 	 *
 	 * @return bool Whether it is one.
 	 *
-	 * @phpstan-assert-if-true array{version: string, url: string, notes: string, package: string|null} $value
+	 * @phpstan-assert-if-true array{version: string, url: string, notes: string, package: string|null, requires: string, requires_php: string} $value
 	 */
 	private function is_release( mixed $value ): bool {
 		return is_array( $value )
@@ -321,7 +402,11 @@ final class Updater {
 			&& is_string( $value['url'] ?? null )
 			&& is_string( $value['notes'] ?? null )
 			&& array_key_exists( 'package', $value )
-			&& ( $value['package'] === null || is_string( $value['package'] ) );
+			&& ( $value['package'] === null || is_string( $value['package'] ) )
+			&& is_string( $value['requires'] ?? null )
+			&& preg_match( self::FLOOR, $value['requires'] ) === 1
+			&& is_string( $value['requires_php'] ?? null )
+			&& preg_match( self::FLOOR, $value['requires_php'] ) === 1;
 	}
 
 	/**

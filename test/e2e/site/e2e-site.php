@@ -94,11 +94,14 @@ add_action(
 
 // GitHub's answer to the plugin's updater, and wordpress.org's to WordPress's
 // own check for updates, while updater.spec.ts sets the option `e2e_github`
-// to a release in JSON, or to `fail`. The site lets no request leave the
-// machine, and WordPress asks GitHub only once wordpress.org has answered.
-// When GitHub is asked, the time of WordPress's check as it is saved then is
-// kept for the test, and a question to wordpress.org about the plugin fails
-// with a message of its own.
+// to a release in JSON, or to `fail`. The new version's header, which the
+// updater reads its floors from, has the floors in the option
+// `e2e_github_floors`, `Requires at least` and `Requires PHP` separated by a
+// space, or 6.4 and 8.4. The site lets no request leave the machine, and
+// WordPress asks GitHub only once wordpress.org has answered. When GitHub is
+// asked for the release, the time of WordPress's check as it is saved then
+// is kept for the test, and a question to wordpress.org about the plugin
+// fails with a message of its own.
 add_filter(
 	'pre_http_request',
 	static function ( mixed $response, array $args, string $url ): mixed {
@@ -135,6 +138,11 @@ add_filter(
 			$check = get_site_transient( 'update_plugins' );
 			update_option( 'e2e_github_asked_after', is_object( $check ) && isset( $check->last_checked ) ? $check->last_checked : 0 );
 			return $github === 'fail' ? new WP_Error( 'http_request_failed', 'GitHub cannot be reached.' ) : $answer( $github );
+		}
+
+		if ( str_starts_with( $url, 'https://api.github.com/repositories/1483562701/contents/kntnt-engagement-metrics-wp.php?ref=' ) ) {
+			[ $wp, $php ] = explode( ' ', (string) get_option( 'e2e_github_floors', '6.4 8.4' ) ) + [ '', '' ];
+			return $answer( "<?php\n/**\n * Plugin Name:       Kntnt Engagement Metrics\n * Requires at least: {$wp}\n * Requires PHP:      {$php}\n */\n" );
 		}
 
 		if ( str_starts_with( $url, 'https://api.wordpress.org/plugins/info/' ) ) {

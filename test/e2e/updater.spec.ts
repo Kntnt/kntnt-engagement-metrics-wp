@@ -4,8 +4,9 @@ import { expect, logIn, test, users, wp } from './helpers.ts'
 // The updater within WordPress's own check for updates, on its Updates screen
 // and in its "View version details" dialog, with GitHub's and wordpress.org's
 // answers set through the site's mu-plugin (#2). Nothing is installed, since
-// that would replace the plugin under test; the unit tests check that an
-// update is refused where the site does not meet its new floors.
+// that would replace the plugin under test. A new version that the site
+// cannot run is either offered with its PHP floor, which each of WordPress's
+// own ways to update honours, or not offered at all.
 
 const plugin = 'kntnt-engagement-metrics-wp/kntnt-engagement-metrics-wp.php'
 const updates = '/wp-admin/update-core.php'
@@ -14,7 +15,7 @@ const details = '/wp-admin/plugin-install.php?tab=plugin-information&plugin=kntn
 test.afterEach(() => {
   wp(
     'eval',
-    "delete_option('e2e_github'); delete_option('e2e_github_asked_after'); delete_site_transient('update_plugins'); delete_site_transient('kntnt_engagement_metrics_wp_release');",
+    "delete_option('e2e_github'); delete_option('e2e_github_asked_after'); delete_option('e2e_github_floors'); delete_site_transient('update_plugins'); delete_site_transient('kntnt_engagement_metrics_wp_release');",
   )
 })
 
@@ -38,8 +39,9 @@ function release(tag: string): string {
  * Has WordPress check for updates afresh, as cron does, with GitHub's
  * answer, and gives what it offers for this plugin.
  */
-function check(github: string): { new_version?: string; package?: string } | null {
+function check(github: string, floors = '6.4 8.4'): { new_version?: string; package?: string; requires_php?: string } | null {
   wp('option', 'update', 'e2e_github', github)
+  wp('option', 'update', 'e2e_github_floors', floors)
   return JSON.parse(
     wp(
       'eval',
@@ -68,6 +70,33 @@ test('a release is offered on the Updates screen, asked for once WordPress has s
   await page.goto(updates)
   await expect(page.locator('#update-plugins-table')).toContainText('Kntnt Engagement Metrics')
   await expect(page.locator('#update-plugins-table')).toContainText('9.0.0')
+  await expect(page.locator(`#update-plugins-table input[value="${plugin}"]`)).toHaveCount(1)
+})
+
+test('a version that needs a newer PHP is offered with that floor, and the Updates screen does not let it be installed', async ({ page }) => {
+  const offer = check(release('v9.0.0'), '6.4 99.0')
+  expect(offer?.new_version).toBe('9.0.0')
+  expect(offer?.requires_php).toBe('99.0')
+
+  // WordPress shows the update without a box to tick, and its automatic
+  // updater skips an update whose PHP floor the site does not meet.
+  await logIn(page, users.admin)
+  await page.goto(updates)
+  await expect(page.locator('#update-plugins-table')).toContainText('Kntnt Engagement Metrics')
+  await expect(page.locator(`#update-plugins-table input[value="${plugin}"]`)).toHaveCount(0)
+})
+
+test('a version that needs a newer WordPress is not offered, since WordPress would install it anyway', async ({ page }) => {
+  expect(check(release('v9.0.0'), '99.0 8.4')).toBeNull()
+
+  // WordPress files the installed version under no update, as it does a
+  // plugin from wordpress.org whose new version the site cannot run.
+  const installed = wp('plugin', 'get', 'kntnt-engagement-metrics-wp', '--field=version')
+  expect(wp('eval', `echo get_site_transient('update_plugins')->no_update['${plugin}']->new_version ?? '';`)).toBe(installed)
+
+  await logIn(page, users.admin)
+  await page.goto(updates)
+  await expect(page.locator('#update-plugins-table')).toHaveCount(0)
 })
 
 test('a tag that is not a version offers no update, and nothing of it reaches the Updates screen', async ({ page }) => {

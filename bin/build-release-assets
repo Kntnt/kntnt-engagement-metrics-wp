@@ -65,9 +65,18 @@ check_release() {
 	version="$(sed -nE 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*([^[:space:]]+).*/\1/p' "$plugin_dir/$slug.php" | head -n 1)"
 	[[ "v$version" == "$tag" ]] || die "HEAD is tagged $tag, but $slug.php says version $version"
 
-	# The zip is built from the working tree, so it is the tagged commit
-	# only when the tree is clean.
-	[[ -z "$(git -C "$plugin_dir" status --porcelain)" ]] || die "the working tree has changes, so the zip would not be $tag"
+	# The updater reads the release's floors from this header at its tag,
+	# and offers no release whose floors are not versions.
+	local field floor
+	for field in 'Requires at least' 'Requires PHP'; do
+		floor="$(sed -nE "s/^[[:space:]]*\*[[:space:]]*$field:[[:space:]]*([^[:space:]]*).*/\1/p" "$plugin_dir/$slug.php" | head -n 1)"
+		[[ $floor =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || die "$slug.php says '$field: $floor', which the updater would not take for a version"
+	done
+
+	# The gates below run on the working tree, so they test the tagged
+	# commit only when the tree is clean. The zip itself is built from the
+	# tag, with git archive.
+	[[ -z "$(git -C "$plugin_dir" status --porcelain)" ]] || die "the working tree has changes, so the gates would not test $tag"
 
 	echo "Running the quality gates for $tag" >&2
 	[[ -x "$plugin_dir/vendor/bin/phpunit" ]] || die "the quality gates need 'composer install' first"

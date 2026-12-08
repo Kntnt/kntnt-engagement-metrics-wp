@@ -39,6 +39,7 @@ function kntnt_em_test_reset( array $state = [] ): void {
 		'options_pages' => [],
 		'site_transients' => [],
 		'http' => [ 'code' => 404, 'body' => '' ],
+		'http_by_url' => [],
 		'requests' => [],
 		'logged_in' => false,
 		'user_id' => 0,
@@ -617,41 +618,6 @@ final class WP_Error {
 }
 
 /**
- * Stands in for WordPress's plugin upgrader, as far as its check of an
- * unpacked package goes: it records the package and gives the answer the
- * test set, or the package when there is none.
- */
-final class Plugin_Upgrader {
-
-	/**
-	 * The packages checked, in order.
-	 *
-	 * @var list<mixed>
-	 */
-	public array $checked = [];
-
-	/**
-	 * Keeps the answer.
-	 *
-	 * @param mixed $answer What the check gives, such as a WP_Error.
-	 */
-	public function __construct( private mixed $answer = null ) {}
-
-	/**
-	 * Records the package and gives the answer.
-	 *
-	 * @param mixed $source The unpacked package's directory.
-	 *
-	 * @return mixed The answer, or the package.
-	 */
-	public function check_package( mixed $source ): mixed {
-		$this->checked[] = $source;
-		return $this->answer ?? $source;
-	}
-
-}
-
-/**
  * Stands in for WordPress's test of an error.
  *
  * @param mixed $thing What to test.
@@ -702,7 +668,7 @@ function delete_site_transient( string $transient ): bool {
 
 /**
  * Stands in for WordPress's HTTP client: records the address and gives the
- * answer the test set.
+ * answer the test set for it, or else its answer to every address.
  *
  * @param string               $url  The address.
  * @param array<string, mixed> $args The request's arguments.
@@ -711,7 +677,19 @@ function delete_site_transient( string $transient ): bool {
  */
 function wp_remote_get( string $url, array $args = [] ): array|WP_Error {
 	$GLOBALS['kntnt_em_test']['requests'][] = $url;
-	return $GLOBALS['kntnt_em_test']['http'];
+	return $GLOBALS['kntnt_em_test']['http_by_url'][ $url ] ?? $GLOBALS['kntnt_em_test']['http'];
+}
+
+/**
+ * Stands in for WordPress's test of its own version against a plugin's
+ * floor, as WordPress 6.9.
+ *
+ * @param string $required The floor, or '' for none.
+ *
+ * @return bool Whether the site meets it.
+ */
+function is_wp_version_compatible( string $required ): bool {
+	return $required === '' || version_compare( get_bloginfo( 'version' ), $required, '>=' );
 }
 
 /**

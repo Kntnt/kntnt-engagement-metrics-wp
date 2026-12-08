@@ -52,7 +52,7 @@ The plugin is not in the WordPress.org directory. It is distributed through its 
 2. In WordPress, go to **Plugins → Add New Plugin → Upload Plugin**, upload the zip, and activate **Kntnt Engagement Metrics**.
 3. Go to **Settings → Engagement Metrics**, and set the text root if your theme has neither `<article>` nor `<main>` (see *Settings*).
 
-Once installed, the plugin keeps itself up to date. When WordPress checks for updates, the plugin asks GitHub for its latest release, `https://api.github.com/repositories/1483562701/releases/latest`, by the repository's ID, and WordPress offers a newer version on its Updates page, as for a plugin from the directory. The answer is cached for six hours. This is the only request the plugin makes, and it is never part of a visitor's page view. A new version that needs a newer PHP or WordPress than the site has is not installed, also by an automatic update.
+Once installed, the plugin keeps itself up to date. When WordPress checks for updates, the plugin asks GitHub for its latest release, `https://api.github.com/repositories/1483562701/releases/latest`, by the repository's ID, and WordPress offers a newer version on its Updates page, as for a plugin from the directory. It also reads the new version's required PHP and WordPress versions from the release, so that WordPress does not install a version that the site cannot run, not even automatically. The answers are cached for six hours. These are the only requests the plugin makes, and they are never part of a visitor's page view.
 
 ## Usage
 
@@ -131,7 +131,7 @@ Another plugin that optimises scripts, such as Autoptimize, or a service such as
 
 The plugin adds scripts to the head of the measured pages, each with `defer` and loaded from your own site: the core, `kntnt-engagement-metrics.min.js`, which measures, and the add-on of each analytics tool ticked, which passes the core's reports to it: `kntnt-engagement-metrics-matomo.min.js` for Matomo and `kntnt-engagement-metrics-gtag.min.js` for GA4. The core sends nothing anywhere, sets no cookie and stores nothing in the browser. Each add-on uses the tool already on the page and never calls a consent function. The Matomo add-on sends only after Matomo has loaded and applied its settings. If the visitor's consent keeps Matomo from loading, the events wait and are dropped when the visitor leaves. The GA4 add-on sends names and whole numbers, never the page's title or text, and only to IDs that the page has loaded, so a site that holds Google's tag back until consent holds the events back too. A consent tool such as Real Cookie Banner therefore needs no rule for these files; its rules for the tools decide what reaches them. The overlay is never on a visitor's page (see *Overlay*).
 
-The only request the plugin itself makes is the update check against GitHub, described under *Installation*.
+The only requests the plugin itself makes are the update check's, to GitHub, described under *Installation*.
 
 ## Frequently asked questions (FAQ)
 
@@ -265,7 +265,7 @@ cd ../kntnt-engagement-metrics-wp
 bin/update-library ../kntnt-engagement-metrics /tmp/sri/SRI.txt
 ```
 
-`bin/update-library` copies nothing unless the checkout is at the release's tag, `SRI.txt` carries the GitHub attestation of the library's release workflow at that tag, and every file has the SHA-384 that `SRI.txt` lists for its name, so that only the release's files are bundled. It checks the attestation with `gh attestation verify`, so `gh` must be installed and logged in. It also refuses a checkout with uncommitted changes to tracked files, since the files would not match the commit it records. Then commit the changes in `js/`, where the new build's directory replaces the old one, `classes/Library.php` and this README.
+`bin/update-library` copies nothing unless `SRI.txt` carries the GitHub attestation of the library's release workflow at the release's tag, built from the checkout's commit, and every file has the SHA-384 that `SRI.txt` lists for its name, so that only the release's files are bundled. It checks the attestation with `gh attestation verify`, so `gh` must be installed and logged in. It also refuses a checkout with uncommitted changes to tracked files, since the files would not match the commit it records. Then commit the changes in `js/`, where the new build's directory replaces the old one, `classes/Library.php` and this README.
 
 Copying the files from a GitHub release of the library, instead of from a build, is not supported yet.
 
