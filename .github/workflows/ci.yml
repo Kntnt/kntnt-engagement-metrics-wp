@@ -21,9 +21,10 @@ permissions:
 env:
   # The security jobs below (psalm, zizmor, osv-scanner, gitleaks) list their
   # findings, and with "fail" a high or critical one fails CI. Lower grades
-  # only warn. "warn" makes the high and critical ones warn too. This is the
-  # only place to change: .github/scripts/security-findings.sh reads it.
-  SECURITY_FINDINGS: warn
+  # only warn. "warn" makes the high and critical ones warn too. It is
+  # "fail" since the review in #2 fixed what it found. This is the only place
+  # to change: .github/scripts/security-findings.sh reads it.
+  SECURITY_FINDINGS: fail
 
 jobs:
   gate:
