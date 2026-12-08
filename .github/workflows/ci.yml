@@ -39,11 +39,16 @@ jobs:
         with:
           persist-credentials: false
 
+      # Composer at an exact version, checked against the SHA-256 that its
+      # release lists, since setup-php otherwise downloads the current
+      # stable one unchecked, and it runs before the tools it installs.
+      # Dependabot does not update it: change the version and the SHA-256
+      # together, by hand, in both jobs, a week after a release.
       - name: Set up PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
-          tools: composer
+          tools: composer:2.11.3@sha256:04f8b003da4e3a2459056591fbfebd02b4dc3e5adeb158616b90cf55a65113ec
           coverage: none
 
       - name: Install the development tools
@@ -73,7 +78,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
-          tools: composer
+          tools: composer:2.11.3@sha256:04f8b003da4e3a2459056591fbfebd02b4dc3e5adeb158616b90cf55a65113ec
           coverage: none
 
       # For WordPress's stubs, which psalm.xml reads from vendor/.
