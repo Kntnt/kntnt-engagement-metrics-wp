@@ -22,4 +22,5 @@
 - `agents.d/deviations.md` — read before `phpcs`/`phpcbf`, or 'fixing' style, naming or test tooling
 - `agents.d/releasing.md` — read before a release, or before changing `bin/build-release-assets`, the updater or the header's `Version`, `Plugin URI` or `Update URI`
 - `docs/updater.md` — read when changing how the plugin updates itself or is released
+- `docs/security.md` — read before a security review, or a change to who may change the settings, what the tags print, the updater or the release
 - `README.md`, *Development* — read when testing, building the zip, translating, or updating the bundled library
