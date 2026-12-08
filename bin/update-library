@@ -18,9 +18,10 @@
 #
 # Before it copies anything, it checks that the checkout's commit is the one
 # its version's tag, v<version>, names, and that the library's release
-# workflow built SRI.txt at that tag, by its GitHub attestation: an SRI.txt
-# from anywhere else, such as one written to match changed files, or a
-# checkout built from another commit, copies nothing. The check is the one the
+# workflow built SRI.txt at that tag from that commit, by its GitHub
+# attestation: an SRI.txt from anywhere else, such as one written to match
+# changed files, or a checkout of another commit, such as a fork's tag of the
+# same name, copies nothing. The check is the one the
 # library's docs/ci-and-hooks.md gives, *Checking a release's file*.
 #
 # It copies the core, the Matomo and GA4 add-ons and the overlay, each
@@ -115,13 +116,18 @@ main() {
 	[[ "$commit" == "$tagged" ]] || die "$checkout is at ${commit:0:7}, not at v$version (${tagged:0:7})"
 
 	# SRI.txt must be the one the library's release workflow built at that
-	# tag, so that the hashes below are the release's.
+	# tag, so that the hashes below are the release's, and the commit it was
+	# built from must be the checkout's, so that the commit recorded below is
+	# the release's too, not that of a tag of the same name in a fork.
 	command -v gh >/dev/null || die "gh is needed to verify $sri; install it and run 'gh auth login'"
-	gh attestation verify "$sri" \
+	local attested
+	attested="$(gh attestation verify "$sri" \
 		--repo Kntnt/kntnt-engagement-metrics \
 		--signer-workflow Kntnt/kntnt-engagement-metrics/.github/workflows/release.yml \
-		--source-ref "refs/tags/v$version" >/dev/null ||
+		--source-ref "refs/tags/v$version" \
+		--format json --jq '[.[].verificationResult.signature.certificate.sourceRepositoryDigest] | unique | .[]')" ||
 		die "$sri is not the one the library's release workflow built at v$version"
+	[[ "$attested" == "$commit" ]] || die "$sri was built from ${attested:0:7}, not from $checkout's ${commit:0:7}"
 
 	# Every file must be the release's, under its own name, before any is
 	# copied.
