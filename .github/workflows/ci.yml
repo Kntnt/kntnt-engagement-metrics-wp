@@ -122,7 +122,7 @@ jobs:
             psalm.sarif > psalm-graded.sarif
 
       - name: Upload the findings to code scanning
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: psalm-graded.sarif
           category: psalm
@@ -200,7 +200,7 @@ jobs:
           fi
 
       - name: Upload the findings to code scanning
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: osv-scanner.sarif
           category: osv-scanner
@@ -260,7 +260,7 @@ jobs:
             gitleaks.sarif > gitleaks-graded.sarif
 
       - name: Upload the findings to code scanning
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: gitleaks-graded.sarif
           category: gitleaks
